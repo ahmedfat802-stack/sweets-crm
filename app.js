@@ -3,7 +3,7 @@
 {
 /* ================= i18n ================= */
 const L={
-app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
+app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],ddPick:["تاريخ التسليم","Delivery date"],afterTom:["بعد بكرة","In 2 days"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
 emptyTrash:["السلة فاضية","Trash is empty"],restore:["استرجاع","Restore"],delForever:["حذف نهائي","Delete for good"],deletedOn:["اتحذف","Deleted"],
 delOrderSoft:["الطلب {id} للعميل {n} هيتنقل لسلة المحذوفات، وتقدر ترجّعه في أي وقت.","Order {id} for {n} will move to the trash. You can restore it any time."],
 delForeverQ:["الطلب {id} هيتمسح نهائي ومش هيترجع تاني.","Order {id} will be deleted for good and can't be restored."],
@@ -154,7 +154,7 @@ function applyLang(){
  $("#fMethod").innerHTML=METHODS.map(m=>`<option value="${m}">${t("pm_"+m)}</option>`).join("");
  $("#fSrc").innerHTML=`<option value="">${t("src_none")}</option>`+SOURCES.map(s=>`<option value="${s}">${t("src_"+s)}</option>`).join("");
 
- paySeg();statSeg();renderAuthTexts();["d","e"].forEach(chips);$("#oPeriod").innerHTML=["all","today","week","month","custom"].map(k=>`<option value="${k}">${t(k)}</option>`).join("");$("#oPeriod").value=ranges.o.k;sChips();cChips();quick();calcTotals();setSync();render();
+ paySeg();statSeg();delSeg();renderAuthTexts();["d","e"].forEach(chips);$("#oPeriod").innerHTML=["all","today","week","month","custom"].map(k=>`<option value="${k}">${t(k)}</option>`).join("");$("#oPeriod").value=ranges.o.k;sChips();cChips();quick();calcTotals();setSync();render();
 }
 document.addEventListener("click",e=>{if(!e.target.closest("[data-lang]"))return;lang=lang==="ar"?"en":"ar";try{localStorage.setItem("crm-lang",lang)}catch(x){}$("#dMore").close?.();applyLang()});
 
@@ -432,6 +432,11 @@ function calcTotals(){let P=0,C=0,all=true,any=false;
 $("#fSub").oninput=()=>{autoS=false;calcTotals()};$("#fCost").oninput=()=>{autoC=false;calcTotals()};$("#fDisc").oninput=calcTotals;$("#fFee").oninput=calcTotals;
 function statSeg(){const v=$("#fStatus").value||"new";$("#fStat").innerHTML=STATUS.map(s=>`<button type="button" data-sv="${s}" class="${s===v?"s-"+s:""}" aria-pressed="${s===v}">${t("st_"+s)}</button>`).join("")}
 $("#fStat").addEventListener("click",e=>{const b=e.target.closest("[data-sv]");if(!b)return;$("#fStatus").value=b.dataset.sv;statSeg()});
+function delSeg(){const v=$("#fDel").value,td=today();
+ $("#fDelQuick").innerHTML=[["todayW",td],["tomorrow",addD(td,1)],["afterTom",addD(td,2)]].map(([k,d])=>`<button type="button" data-dd="${d}" aria-pressed="${v===d}">${esc(t(k))}</button>`).join("");
+ $("#fDelTxt").textContent=v?pd(v).toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"}):""}
+$("#fDelQuick").addEventListener("click",e=>{const b=e.target.closest("[data-dd]");if(!b)return;$("#fDel").value=b.dataset.dd;delSeg()});
+$("#fDel").addEventListener("change",delSeg);$("#fDel").addEventListener("input",delSeg);
 function paySeg(){$("#fPay").innerHTML=PAY.map(p=>`<button type="button" data-p="${p}" aria-pressed="${payState===p}">${t("pay_"+p)}</button>`).join("");$("#paidRow").hidden=payState==="unpaid";$("#fPaid").closest("label").hidden=payState!=="deposit"}
 $("#fPay").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;payState=b.dataset.p;paySeg();calcTotals();if(payState==="deposit")$("#fPaid").focus()});
 function custHint(){const n=norm($("#fName").value),d=digits($("#fPhone").value);let c=null;
@@ -447,7 +452,7 @@ function openOrder(o,c){
  v("#fName",o?.customer);v("#fPhone",o?.phone);v("#fAddr",o?.address);v("#fArea",o?.area);v("#fSrc",o?.source||"");
  v("#fSub",o?(o.subtotal??o.price):"");v("#fCost",o?o.cost:"");v("#fDisc",o?.discount||"");v("#fFee",o?.deliveryFee||"");
  v("#fDate",o?.date||today());v("#fDel",o?ddate(o):today());v("#fStatus",o?ost(o):"new");v("#fNotes",o?.notes);v("#fPaid",o?.paid||"");v("#fMethod",o?.method||"cash");
- payState=o?opay(o):"unpaid";paySeg();statSeg();
+ payState=o?opay(o):"unpaid";paySeg();statSeg();delSeg();
  const box=$("#fItems");box.innerHTML="";(o?.items?.length?o.items:[{name:"",qty:1}]).forEach(i=>box.append(itemRow(i.name,i.qty)));
  $("#fErr").textContent="";dO.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
  $("#fMore").open=!!(o&&(o.discount||o.deliveryFee||o.notes||o.area));
