@@ -3,7 +3,11 @@
 {
 /* ================= i18n ================= */
 const L={
-app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],
+app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
+emptyTrash:["السلة فاضية","Trash is empty"],restore:["استرجاع","Restore"],delForever:["حذف نهائي","Delete for good"],deletedOn:["اتحذف","Deleted"],
+delOrderSoft:["الطلب {id} للعميل {n} هيتنقل لسلة المحذوفات، وتقدر ترجّعه في أي وقت.","Order {id} for {n} will move to the trash. You can restore it any time."],
+delForeverQ:["الطلب {id} هيتمسح نهائي ومش هيترجع تاني.","Order {id} will be deleted for good and can't be restored."],
+movedTrash:["اتنقل لسلة المحذوفات","Moved to trash"],restored:["الطلب {id} رجع","Order {id} restored"],undo:["تراجع","Undo"],
 lgTab:["دخول","Sign in"],suTab:["حساب جديد","New account"],password:["كلمة السر","Password"],password2:["تأكيد كلمة السر","Confirm password"],signup:["إنشاء الحساب","Create account"],
 suSub:["بعد التسجيل، المالك لازم يوافق على حسابك قبل ما تقدر تدخل.","After you sign up, the owner must approve your account before you can get in."],
 forgot:["نسيت كلمة السر؟ اطلب من المالك يغيّرها لك.","Forgot your password? Ask the owner to reset it."],
@@ -95,7 +99,7 @@ const ICO={v:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 
 /* ================= state ================= */
 let sb=null,me=null,profiles={},IS_OWNER=false;
-let orders=[],expenses=[],catalog=[],custDocs={},orderCosts={},CUST=new Map(),loadedO=false,loadedE=false,loadedC=false;
+let orders=[],trash=[],expenses=[],catalog=[],custDocs={},orderCosts={},CUST=new Map(),loadedO=false,loadedE=false,loadedC=false;
 let view="dash",autoS=true,autoC=true,editing=null,viewing=null,viewingCust=null,confirmFn=null,payState="unpaid";
 const ranges={d:{k:"month"},o:{k:"all"},e:{k:"month"}};
 let q="",sort="date-desc",sFilter="all",cq="",csort="spent",cFilter="all",awayDays=60;
@@ -182,8 +186,8 @@ $("#cChips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");i
 
 /* ================= navigation ================= */
 function go(v){view=v;document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v||(["exp","prod"].includes(v)&&b.hasAttribute("data-more")&&false)));
- document.querySelector("#bnav [data-more]").setAttribute("aria-current",["exp","prod","rep","team"].includes(v));
- if(!IS_OWNER&&["rep","exp","prod","team"].includes(v))v=view="dash";["dash","rep","orders","cust","exp","prod","team"].forEach(x=>$("#v-"+x).hidden=x!==v);if(v==="rep")requestAnimationFrame(drawTrend);
+ document.querySelector("#bnav [data-more]").setAttribute("aria-current",["exp","prod","rep","team","trash"].includes(v));
+ if(!IS_OWNER&&["rep","exp","prod","team","trash"].includes(v))v=view="dash";["dash","rep","orders","cust","exp","prod","team","trash"].forEach(x=>$("#v-"+x).hidden=x!==v);if(v==="rep")requestAnimationFrame(drawTrend);
  try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo({top:0})}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)go(b.dataset.v)});
 document.querySelector("#bnav [data-more]").onclick=()=>$("#dMore").showModal();
@@ -200,7 +204,7 @@ const waA=(o,kind)=>{const l=waLink(o.phone,waMsg(kind||autoKind(o),o));return l
 
 function render(){
  buildCustomers();
- if(view==="dash"||view==="rep")renderDash();else if(view==="orders"){sChips();renderOrders()}else if(view==="cust")renderCust();else if(view==="exp")renderExp();else if(view==="team")renderTeam();else renderProds();
+ if(view==="dash"||view==="rep")renderDash();else if(view==="orders"){sChips();renderOrders()}else if(view==="cust")renderCust();else if(view==="exp")renderExp();else if(view==="team")renderTeam();else if(view==="trash")renderTrash();else renderProds();
  const names=new Set(),areas=new Set(),prods=new Set(catalog.map(c=>c.name));
  CUST.forEach(c=>{names.add(c.name);if(c.area)areas.add(c.area)});orders.forEach(o=>(o.items||[]).forEach(i=>i.name&&prods.add(i.name)));
  $("#custList").innerHTML=[...names].slice(0,300).map(n=>`<option value="${esc(n)}">`).join("");
@@ -476,7 +480,6 @@ $("#orderForm").addEventListener("submit",async ev=>{ev.preventDefault();
  $("#fSave").disabled=false;if(!ok)return;
  toast(editing?t("updated",{id}):t("saved",{id}));dO.close();const wasEdit=!!editing;editing=null;render();
  if(!wasEdit&&saved.phone){buildCustomers();const o=orders.find(x=>x.id===id)||{...saved,id};openView(o)}
- reloadSoon("orders");
 });
 
 /* ================= view / delete ================= */
@@ -503,9 +506,18 @@ async function openView(o){viewing=o;$("#vTitle").textContent=o.id;const p=profi
 dV.addEventListener("click",e=>{const c=e.target.closest("[data-cust]");if(c&&c.dataset.cust){dV.close();openCust(c.dataset.cust)}});
 $("#vEdit").onclick=()=>{dV.close();openOrder(viewing)};
 $("#vDel").onclick=()=>{dV.close();askDel(viewing)};
-function askDel(o){confirmBox(t("delOrder",{id:o.id,n:o.customer}),async()=>{if(await dbDo(sb.from("orders").delete().eq("id",o.id))){orders=orders.filter(x=>x.id!==o.id);toast(t("deleted"));render()}})}
+function askDel(o){confirmBox(t("delOrderSoft",{id:o.id,n:o.customer}),async()=>{if(await setTrashed(o.id,true)){render();toast(t("movedTrash"),t("undo"),async()=>{if(await setTrashed(o.id,false)){render();toast(t("restored",{id:o.id}))}})}},t("delete"))}
+/* ---- trash (owners) ---- */
+function renderTrash(){const el=$("#trashList");
+ if(!loadedO){el.innerHTML=`<p class="empty">${t("loading")}</p>`;return}
+ if(!trash.length){el.innerHTML=`<div class="empty"><b>${esc(t("emptyTrash"))}</b></div>`;return}
+ const ts=v=>v?new Date(v).toLocaleString(loc(),{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
+ el.innerHTML=[...trash].sort((a,b)=>(b.deletedAt||"").localeCompare(a.deletedAt||"")).map(o=>`<div class="kv" style="padding:12px 0;border-bottom:1px solid var(--line);align-items:center;gap:12px;flex-wrap:wrap"><span style="min-width:0"><span class="oid">${esc(o.id)}</span> · <b>${esc(o.customer)}</b> · <span class="num">${esc(money(o.price))}</span><span class="small">${esc(itemsText(o))}</span><span class="small">${esc(t("deletedOn"))}: <bdi>${esc(ts(o.deletedAt))}</bdi>${o.deletedBy&&staffName(o.deletedBy)?` · ${esc(t("by"))} <bdi>${esc(staffName(o.deletedBy))}</bdi>`:""}</span></span><span style="display:flex;gap:6px"><button class="btn pri" data-restore="${esc(o.id)}">${t("restore")}</button><button class="btn ghost" style="color:var(--bad)" data-purge="${esc(o.id)}">${t("delForever")}</button></span></div>`).join("")}
+document.addEventListener("click",async e=>{const r=e.target.closest("[data-restore]"),p=e.target.closest("[data-purge]");if((!r&&!p)||!IS_OWNER)return;
+ if(r){r.disabled=true;if(await setTrashed(r.dataset.restore,false)){toast(t("restored",{id:r.dataset.restore}));render()}else r.disabled=false;return}
+ const id=p.dataset.purge;confirmBox(t("delForeverQ",{id}),async()=>{if(await dbDo(sb.from("orders").delete().eq("id",id))){dropOrder(id);toast(t("deleted"));render()}},t("delForever"))});
 const dC=$("#dConfirm");
-function confirmBox(msg,fn){$("#cMsg").textContent=msg;confirmFn=fn;dC.showModal()}
+function confirmBox(msg,fn,yes){$("#cMsg").textContent=msg;$("#cYes").textContent=yes||t("yesDel");confirmFn=fn;dC.showModal()}
 $("#cYes").onclick=async()=>{const f=confirmFn;confirmFn=null;dC.close();if(f)await f()};
 
 /* ================= export ================= */
@@ -521,7 +533,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-expo
  }catch(err){if(err?.code!=="declined")toast(t("expFail"))}finally{b.disabled=false}});
 
 /* ================= toast & errors ================= */
-let tt;function toast(m){const e=$("#toast");e.textContent=m;e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),2800)}
+let tt;function toast(m,act,fn){const e=$("#toast");e.textContent=m;if(act){const b=document.createElement("button");b.type="button";b.className="tact";b.textContent=act;b.onclick=()=>{e.classList.remove("on");fn()};e.append(b)}e.classList.toggle("act",!!act);e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),act?6000:2800)}
 function errMsg(err){const m=String(err?.message||err||"");
  if(/Invalid login credentials/i.test(m))return t("eCreds");
  if(/already registered|already exists|duplicate key.*phone/i.test(m))return t("eExists");
@@ -541,7 +553,10 @@ function setSync(){$("#sync").textContent=syncState==="ok"?"● "+t("synced"):sy
 const fromDb=o=>({id:o.id,num:o.num,customer:o.customer,phone:o.phone||"",address:o.address,area:o.area||"",source:o.source||"",items:Array.isArray(o.items)?o.items:[],
  subtotal:+o.subtotal||0,discount:+o.discount||0,deliveryFee:+o.delivery_fee||0,price:+o.price||0,cost:+(orderCosts[o.id]??0),
  date:o.order_date,deliveryDate:o.delivery_date||"",status:o.status,pay:o.pay,paid:+o.paid||0,method:o.method||"",notes:o.notes||"",
- createdAt:o.created_at,createdByStaff:o.created_by,updatedAt:o.updated_at,updatedByStaff:o.updated_by});
+ createdAt:o.created_at,createdByStaff:o.created_by,updatedAt:o.updated_at,updatedByStaff:o.updated_by,deletedAt:o.deleted_at||null,deletedBy:o.deleted_by||null});
+/* put one order row (from a write or a live update) where it belongs: the list or the trash */
+function applyOrderRow(row){const o=fromDb(row);orders=orders.filter(x=>x.id!==o.id);trash=trash.filter(x=>x.id!==o.id);(o.deletedAt?trash:orders).push(o);return o}
+function dropOrder(id){orders=orders.filter(x=>x.id!==id);trash=trash.filter(x=>x.id!==id)}
 const toDb=d=>({customer:d.customer,phone:d.phone||null,address:d.address,area:d.area||null,source:d.source||null,
  items:(d.items||[]).map(i=>{const x={name:i.name,qty:+i.qty};if(i.unitPrice!=null)x.unitPrice=+i.unitPrice;return x}),
  subtotal:r2(d.subtotal??d.price),discount:r2(d.discount),delivery_fee:r2(d.deliveryFee),price:r2(d.price),order_date:d.date||today(),
@@ -549,8 +564,9 @@ const toDb=d=>({customer:d.customer,phone:d.phone||null,address:d.address,area:d
 const expFromDb=e=>({id:e.id,desc:e.description,amount:+e.amount,date:e.expense_date,createdAt:e.created_at,createdByStaff:e.created_by});
 
 /* ================= writes ================= */
-async function insertOrder(d){const r=await dbDo(sb.from("orders").insert(toDb(d)).select().single());if(!r)return null;orders.push(fromDb(r));return r.id}
-async function updateOrder(id,d){const r=await dbDo(sb.from("orders").update(toDb(d)).eq("id",id).select().single());if(!r)return false;orders=orders.map(o=>o.id===id?fromDb(r):o);return true}
+async function insertOrder(d){const r=await dbDo(sb.from("orders").insert(toDb(d)).select().single());if(!r)return null;applyOrderRow(r);return r.id}
+async function updateOrder(id,d){const r=await dbDo(sb.from("orders").update(toDb(d)).eq("id",id).select().single());if(!r)return false;applyOrderRow(r);return true}
+async function setTrashed(id,on){const r=await dbDo(sb.from("orders").update({deleted_at:on?new Date().toISOString():null}).eq("id",id).select().single());if(!r)return false;applyOrderRow(r);return true}
 async function saveCost(id,cost,manual){const r=await dbDo(sb.from("order_costs").upsert({order_id:id,cost:r2(cost),manual}));if(r){orderCosts[id]=r2(cost);orders.forEach(o=>{if(o.id===id)o.cost=r2(cost)})}return!!r}
 async function saveCatalog(list){
  const old=new Map(catalog.map(c=>[c.id,c])),keep=new Set();
@@ -569,7 +585,7 @@ async function dq(table,build){const{data,error}=await build(sb.from(table));if(
 async function loadOrders(){
  if(IS_OWNER){const cs=await dq("order_costs",x=>x.select("order_id,cost"));orderCosts=Object.fromEntries(cs.map(c=>[c.order_id,+c.cost]))}
  const rows=[];for(let from=0;;from+=1000){const part=await dq("orders",x=>x.select("*").order("num").range(from,from+999));rows.push(...part);if(part.length<1000)break}
- orders=rows.map(fromDb);loadedO=true}
+ const all=rows.map(fromDb);orders=all.filter(o=>!o.deletedAt);trash=all.filter(o=>o.deletedAt);loadedO=true}
 async function loadProducts(){
  const ps=await dq("products",x=>x.select("id,name,price,sort").order("sort"));
  let costs={};if(IS_OWNER){const cs=await dq("product_costs",x=>x.select("product_id,cost"));costs=Object.fromEntries(cs.map(c=>[c.product_id,+c.cost]))}
@@ -589,11 +605,20 @@ async function loadAll(){
  try{await loadProfiles();await Promise.all([loadProducts(),loadOrders(),loadExpenses(),loadNotes()]);syncState="ok"}
  catch(e){console.error(e);syncState="slow";loadedO=loadedE=loadedC=true}
  clearTimeout(slow);setSync();renderMe();render()}
-let channel=null;
+let channel=null,renderT=null,wasDown=false;
+const renderSoon=()=>{clearTimeout(renderT);renderT=setTimeout(()=>{renderMe();if(!(dO.open&&view==="prod"))render()},200)};
+/* Live updates carry only the row that changed, so an edit on one device costs the others a few hundred bytes. */
 function subscribe(){if(channel)sb.removeChannel(channel);
  channel=sb.channel("crm-changes");
- Object.keys(LOADERS).forEach(tb=>channel.on("postgres_changes",{event:"*",schema:"public",table:tb},()=>reloadSoon(tb)));
- channel.subscribe()}
+ const on=(tb,f)=>channel.on("postgres_changes",{event:"*",schema:"public",table:tb},p=>{try{f(p)}catch(e){console.error(e);reloadSoon(tb)}renderSoon()});
+ on("orders",p=>{if(p.eventType==="DELETE")dropOrder(p.old?.id);else applyOrderRow(p.new)});
+ on("order_costs",p=>{if(p.eventType==="DELETE")return;const r=p.new;orderCosts[r.order_id]=+r.cost;[...orders,...trash].forEach(o=>{if(o.id===r.order_id)o.cost=+r.cost})});
+ on("expenses",p=>{if(p.eventType==="DELETE"){expenses=expenses.filter(e=>e.id!==p.old?.id);return}const e=expFromDb(p.new);expenses=expenses.filter(x=>x.id!==e.id);expenses.push(e)});
+ on("customer_notes",p=>{if(p.eventType==="DELETE"){delete custDocs[p.old?.key];return}const n=p.new;custDocs[n.key]={notes:n.notes||"",source:n.source||"",name:n.name}});
+ ["products","product_costs","profiles"].forEach(tb=>channel.on("postgres_changes",{event:"*",schema:"public",table:tb},()=>reloadSoon(tb)));
+ channel.subscribe(st=>{if(st==="SUBSCRIBED"){if(wasDown){wasDown=false;loadAll()}}else if(["CHANNEL_ERROR","TIMED_OUT","CLOSED"].includes(st))wasDown=true})}
+/* After the device slept a long time, live updates may have been missed: load once again. */
+let hiddenAt=0;document.addEventListener("visibilitychange",()=>{if(document.hidden){hiddenAt=Date.now();return}if(me&&IS_OWNER!==null&&hiddenAt&&Date.now()-hiddenAt>10*60*1000&&entered)loadAll()});
 
 /* ================= people ================= */
 const fullName=p=>p?`${p.first_name||""} ${p.last_name||""}`.trim():"";
@@ -662,7 +687,7 @@ async function enter(){
  IS_OWNER=me.role==="owner";document.body.classList.toggle("owner",IS_OWNER);document.body.classList.toggle("staff",!IS_OWNER);
  screen(null);renderMe();
  if(entered!==me.id+me.role){entered=me.id+me.role;await loadAll();subscribe();applyLang();
-  const h=location.hash.slice(1);if(["orders","cust","exp","prod","rep","team"].includes(h))go(h);else go(view)}
+  const h=location.hash.slice(1);if(["orders","cust","exp","prod","rep","team","trash"].includes(h))go(h);else go(view)}
 }
 
 /* ================= start ================= */
