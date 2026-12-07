@@ -3,7 +3,7 @@
 {
 /* ================= i18n ================= */
 const L={
-app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],ddPick:["تاريخ التسليم","Delivery date"],afterTom:["بعد بكرة","In 2 days"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
+app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],xTitle:["عايز تصدّر إيه؟","What do you want to export?"],xCust:["العملاء بس","Customers only"],xOrd:["الطلبات بس","Orders only"],xBoth:["الطلبات والعملاء","Orders and customers"],xBothSub:["ملف واحد فيه شيتين","One file with two sheets"],xCustUnit:["عميل","customers"],xFiltered:["حسب الفلتر الحالي","as currently filtered"],ddPick:["تاريخ التسليم","Delivery date"],afterTom:["بعد بكرة","In 2 days"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
 emptyTrash:["السلة فاضية","Trash is empty"],restore:["استرجاع","Restore"],delForever:["حذف نهائي","Delete for good"],deletedOn:["اتحذف","Deleted"],
 delOrderSoft:["الطلب {id} للعميل {n} هيتنقل لسلة المحذوفات، وتقدر ترجّعه في أي وقت.","Order {id} for {n} will move to the trash. You can restore it any time."],
 delForeverQ:["الطلب {id} هيتمسح نهائي ومش هيترجع تاني.","Order {id} will be deleted for good and can't be restored."],
@@ -528,14 +528,27 @@ $("#cYes").onclick=async()=>{const f=confirmFn;confirmFn=null;dC.close();if(f)aw
 /* ================= export ================= */
 let xlsxP=null;
 function loadXlsx(){if(window.XLSX)return Promise.resolve();if(!xlsxP)xlsxP=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";s.onload=res;s.onerror=()=>{xlsxP=null;rej()};document.head.append(s)});return xlsxP}
-document.addEventListener("click",async e=>{const b=e.target.closest("[data-export]");if(!b||!IS_OWNER)return;b.disabled=true;
- try{await loadXlsx();const X=window.XLSX;let rows,name;
-  if(b.dataset.export==="orders"){name="orders";rows=filteredOrders().map(o=>({[t("oid")]:o.id,[t("odate")]:o.date,[t("ddate")]:ddate(o),[t("custS")]:o.customer,[t("phone")]:o.phone||"",[t("area")]:o.area||"",[t("addr")]:o.address,[t("products")]:itemsText(o),[t("subtotal")]:o.subtotal??o.price,[t("discount")]:o.discount||0,[t("fee")]:o.deliveryFee||0,[t("total")]:o.price,[t("costS")]:o.cost,[t("netProfit")]:r2(profit(o)),[t("statusT")]:t("st_"+ost(o)),[t("payT")]:t("pay_"+opay(o)),[t("remaining")]:r2(due(o)),[t("source")]:o.source?t("src_"+o.source):"",[t("notes")]:o.notes||""}))}
-  else{name="customers";rows=[...CUST.values()].sort((a,b)=>b.spent-a.spent).map(c=>({[t("custS")]:c.name,[t("phone")]:c.phone||"",[t("area")]:c.area||"",[t("addr")]:c.address||"",[t("ordersN")]:c.count,[t("spent")]:r2(c.spent),[t("netProfit")]:r2(c.profit),[t("firstO")]:c.first,[t("lastO")]:c.last,[t("fav")]:c.fav,[t("source")]:c.source?t("src_"+c.source):"",[t("cNotes")]:c.notes}))}
-  const wb=X.utils.book_new(),ws=X.utils.json_to_sheet(rows);X.utils.book_append_sheet(wb,ws,name);if(lang==="ar")wb.Workbook={Views:[{RTL:true}]};
-  const out=X.write(wb,{bookType:"xlsx",type:"array"});
-  const url=URL.createObjectURL(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));const a=document.createElement("a");a.href=url;a.download=`${name}-${today()}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast(t("exported"));
- }catch(err){if(err?.code!=="declined")toast(t("expFail"))}finally{b.disabled=false}});
+/* Every export asks first: customers only, orders only, or both (one workbook, two sheets). */
+const dX=$("#dExport");let exportFrom="orders";
+const exportOrders=()=>exportFrom==="orders"?filteredOrders():[...orders].sort(byDate);
+const exportCusts=()=>[...CUST.values()].filter(c=>c.count>0).sort((a,b)=>b.spent-a.spent);
+document.addEventListener("click",e=>{const b=e.target.closest("[data-export]");if(!b||!IS_OWNER)return;exportFrom=b.dataset.export;
+ const no=exportOrders().length,nc=exportCusts().length;
+ $("#xOrdN").textContent=`${nf().format(no)} ${t("ordersN")}`+(exportFrom==="orders"&&no!==orders.length?` · ${t("xFiltered")}`:"");
+ $("#xCustN").textContent=`${nf().format(nc)} ${t("xCustUnit")}`;$("#xBothN").textContent=`${nf().format(no)} ${t("ordersN")} + ${nf().format(nc)} ${t("xCustUnit")}`;
+ dX.showModal()});
+const orderRows=l=>l.map(o=>({[t("oid")]:o.id,[t("odate")]:o.date,[t("ddate")]:ddate(o),[t("custS")]:o.customer,[t("phone")]:o.phone||"",[t("area")]:o.area||"",[t("addr")]:o.address,[t("products")]:itemsText(o),[t("subtotal")]:o.subtotal??o.price,[t("discount")]:o.discount||0,[t("fee")]:o.deliveryFee||0,[t("total")]:o.price,[t("costS")]:o.cost,[t("netProfit")]:r2(profit(o)),[t("statusT")]:t("st_"+ost(o)),[t("payT")]:t("pay_"+opay(o)),[t("remaining")]:r2(due(o)),[t("source")]:o.source?t("src_"+o.source):"",[t("notes")]:o.notes||"",[t("createdBy")]:o.createdByStaff?staffName(o.createdByStaff):""}));
+const custRows=l=>l.map(c=>({[t("custS")]:c.name,[t("phone")]:c.phone||"",[t("area")]:c.area||"",[t("addr")]:c.address||"",[t("ordersN")]:c.count,[t("spent")]:r2(c.spent),[t("netProfit")]:r2(c.profit),[t("firstO")]:c.first,[t("lastO")]:c.last,[t("fav")]:c.fav,[t("source")]:c.source?t("src_"+c.source):"",[t("cNotes")]:c.notes}));
+dX.addEventListener("click",async e=>{const b=e.target.closest("[data-xkind]");if(!b)return;const kind=b.dataset.xkind;
+ dX.querySelectorAll("[data-xkind]").forEach(x=>x.disabled=true);
+ try{await loadXlsx();const X=window.XLSX,wb=X.utils.book_new();
+  if(kind!=="cust")X.utils.book_append_sheet(wb,X.utils.json_to_sheet(orderRows(exportOrders())),lang==="ar"?"الطلبات":"Orders");
+  if(kind!=="orders")X.utils.book_append_sheet(wb,X.utils.json_to_sheet(custRows(exportCusts())),lang==="ar"?"العملاء":"Customers");
+  if(lang==="ar")wb.Workbook={Views:[{RTL:true}]};
+  const out=X.write(wb,{bookType:"xlsx",type:"array"}),name={orders:"orders",cust:"customers",both:"orders-and-customers"}[kind];
+  const url=URL.createObjectURL(new Blob([out],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));const a=document.createElement("a");a.href=url;a.download=`${name}-${today()}.xlsx`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  dX.close();toast(t("exported"));
+ }catch(err){console.error(err);toast(t("expFail"))}finally{dX.querySelectorAll("[data-xkind]").forEach(x=>x.disabled=false)}});
 
 /* ================= toast & errors ================= */
 let tt;function toast(m,act,fn){const e=$("#toast");e.textContent=m;if(act){const b=document.createElement("button");b.type="button";b.className="tact";b.textContent=act;b.onclick=()=>{e.classList.remove("on");fn()};e.append(b)}e.classList.toggle("act",!!act);e.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>e.classList.remove("on"),act?6000:2800)}
