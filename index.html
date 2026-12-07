@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دفتر الطلبات</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* DESIGN SYSTEM — light, cheerful CRM
+   COLOUR: warm white ground, white surfaces, soft ink #2b2d42; coral #f0603f for actions; pastel tints for cards and statuses — peach, mint, sky, lemon
+   TYPE: Rubik 400/500/600, Arabic and Latin; 13 / 14 / 16 / 20 / 26 scale, tabular figures
+   SHAPE: radius 10 controls / 16 cards, hairline borders, generous white space
+   LAYOUT: home = today only; reports on their own page; desktop side menu, phone bottom bar with ＋ */
+:root{color-scheme:light;--bg:#fffcf8;--card:#fff;--ink:#2b2d42;--mut:#7a7f95;--line:#f1ebe4;--soft:#faf6f1;--pri:#f0603f;--pri50:#fff1ec;--org:var(--pri);--org2:var(--pri50);--navy:#5b8def;--good:#2bb673;--bad:#e5484d;
+--peach:#fff1ec;--mint:#e8f8f0;--sky:#eaf3ff;--lemon:#fff8dc;--sh:0 1px 2px rgb(43 45 66/.04)}
+html,html[data-theme],:root{color-scheme:light!important;background:#fffcf8}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Rubik,sans-serif;font-weight:600;line-height:1.25;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.top-in{display:flex;align-items:center;gap:12px;padding:10px 14px}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+.brand svg{flex:none}.brand b{font-weight:600;font-size:16px}.brand small{display:block;font-size:12.5px;color:var(--mut);line-height:1.2}
+.tabs{display:none}
+.btn{border:0;border-radius:10px;padding:9px 16px;min-height:42px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:8px;justify-content:center;white-space:nowrap;text-decoration:none;font-size:15px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.pri{background:var(--pri);color:#fff;font-weight:600}:root .pri{color:#fff}.pri:hover{filter:brightness(1.07)}.pri:disabled{opacity:.6}
+.ghost{background:var(--card);border:1px solid var(--line);color:var(--ink)}.ghost:hover{background:var(--soft)}
+.wa{background:#25a866;color:#fff}
+.lang{background:var(--soft);color:var(--ink);min-height:38px;padding:8px 12px}
+.sync{font-size:12.5px;color:var(--mut);white-space:nowrap}
+.bnav{display:none}
+@media(min-width:761px){
+ body{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+ .top{border-bottom:0;border-inline-end:1px solid var(--line);height:100vh}
+ .top-in{flex-direction:column;align-items:stretch;gap:6px;padding:18px 14px;height:100%}
+ .brand{margin:0 4px 14px}
+ #newTop{order:1;margin-bottom:10px}
+ .tabs{order:2;display:flex;flex-direction:column;gap:2px}
+ .tabs button{display:flex;align-items:center;gap:10px;border:0;background:none;color:var(--mut);padding:9px 10px;border-radius:10px;cursor:pointer;min-height:40px;font-weight:500;font-size:15px;text-align:start}
+ .tabs button svg{flex:none}
+ .tabs button:hover{background:var(--soft);color:var(--ink)}
+ .tabs button[aria-current=true]{background:var(--pri50);color:var(--pri)}
+ .sync{order:3;margin-top:auto;padding:0 6px}
+ .top .lang{order:4}
+}
+@media(max-width:760px){
+ #newTop,.top .lang,.sync{display:none}
+ .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .bnav button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut);padding:4px 0;min-height:52px;cursor:pointer}
+ .bnav button[aria-current=true]{color:var(--pri);font-weight:500}
+ .bnav .plus{align-self:center}
+ .bnav .plus span{width:52px;height:52px;border-radius:16px;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:28px;margin-top:-22px;box-shadow:0 6px 16px rgb(240 96 63/.35)}
+}
+</style>
+<header class="top">
+ <div class="top-in">
+  <div class="brand">
+   <svg width="34" height="34" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="12" fill="#f0603f"/><path d="M10 21h18l-2.3 8.5H12.3z" fill="#fff"/><path d="M11.5 21c0-4.6 3.4-8.2 7.5-8.2s7.5 3.6 7.5 8.2" fill="#ffd2c4"/><circle cx="19" cy="10.4" r="2.3" fill="#fff"/></svg>
+   <div><b data-i="app">دفتر الطلبات</b><small data-i="sub">حلويات وسابليه</small></div>
+  </div>
+  <nav class="tabs" aria-label="sections">
+   <button data-v="dash" aria-current="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="tDash">الرئيسية</span></button>
+   <button data-v="orders"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i="tOrders">الطلبات</span></button>
+   <button data-v="cust"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/></svg><span data-i="tCust">العملاء</span></button>
+   <button data-v="rep" class="own"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i="tRep">التقارير</span></button>
+   <button data-v="exp" class="own"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span data-i="tExp">المصروفات</span></button>
+   <button data-v="team" class="own"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg><span data-i="tTeam">فريق العمل</span><span class="pend" data-pend hidden></span></button>
+   <button data-v="prod" class="own"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></svg><span data-i="tProd">المنتجات</span></button>
+  </nav>
+  <div class="me" id="me" hidden><span class="av" id="meAv"></span><span><b id="meName"></b><button type="button" class="link" data-logout data-i="logout">تسجيل خروج</button></span></div>
+  <span class="sync" id="sync"></span>
+  <button class="btn lang" data-lang>English</button>
+  <button class="btn pri" id="newTop" data-new>＋ <span data-i="newOrder">طلب جديد</span></button>
+ </div>
+</header>
+<nav class="bnav" id="bnav" aria-label="sections">
+ <button data-v="dash" aria-current="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i="tDash">الرئيسية</span></button>
+ <button data-v="orders"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span data-i="tOrders">الطلبات</span></button>
+ <button class="plus" data-new aria-label="new"><span>＋</span></button>
+ <button data-v="cust"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/></svg><span data-i="tCust">العملاء</span></button>
+ <button data-more><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span data-i="more">المزيد</span></button>
+</nav>
+
+<style>
+main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px) 48px}
+@media(max-width:760px){main{padding:14px 12px calc(96px + env(safe-area-inset-bottom))}}
+.note{background:var(--lemon);border:0;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:14.5px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.head h1{font-size:clamp(21px,2.4vw,26px);margin-inline-end:auto}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;max-width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;min-height:38px;color:var(--ink);cursor:pointer;font-size:14.5px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--pri50);color:var(--pri);border-color:transparent;font-weight:500}
+
+.chip .c{opacity:.65;margin-inline-start:4px}
+.range{display:none;gap:6px;align-items:center;flex-wrap:wrap;width:100%}.range.on{display:flex}
+.range input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;min-height:42px;font-size:16px;flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.panel{padding:18px}
+.panel h2{font-size:16px;margin-bottom:4px}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 10px}
+.agenda{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.ag{padding:16px 18px;cursor:pointer;text-align:start;border:0;border-radius:16px;color:var(--ink)}.ag:hover{filter:brightness(.98)}.ag.a1{background:var(--peach)}.ag.a2{background:var(--sky)}.ag.a3{background:var(--lemon)}.ag.a2.warn{background:#fdeeee}
+.ag span{display:block;font-size:13.5px;color:var(--mut)}
+.ag b{display:block;font:600 24px/1.3 Rubik,sans-serif}
+.ag.warn b{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:960px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.agenda{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.agenda .a3{grid-column:1/-1}}
+.kpi.k1{background:var(--peach);border:0}.kpi.k2{background:var(--mint);border:0}.kpi.k3{background:var(--sky);border:0}.kpi.k4{background:var(--lemon);border:0}
+.month{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.month div{background:var(--soft);border-radius:12px;padding:12px 14px}.month span{display:block;font-size:13px;color:var(--mut)}.month b{font-weight:600;font-size:18px}
+@media(max-width:520px){.month b{font-size:15px}}
+.kpi{padding:14px 16px}
+.kpi span{font-size:13.5px;color:var(--mut);display:block}
+.kpi b{display:block;font:600 clamp(19px,2.2vw,24px)/1.3 Rubik,sans-serif;margin-top:4px}
+.kpi small{font-size:12.5px;color:var(--mut)}
+.kpi.hero b{color:var(--ink)}.stats4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px}.stats4>div{padding:12px 16px;border-inline-start:1px solid var(--line)}.stats4>div:first-child{border:0}.stats4 span{display:block;font-size:13px;color:var(--mut)}.stats4 b{font-weight:600;font-size:16px}
+@media(max-width:600px){.stats4{grid-template-columns:repeat(2,minmax(0,1fr))}.stats4>div:nth-child(3){border-inline-start:0}.stats4>div:nth-child(n+3){border-top:1px solid var(--line)}}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.grid4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+@media(max-width:900px){.grid2,.grid4{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
+.bars{display:grid;gap:10px}
+.bar-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:14.5px}
+.bar-row .tr{grid-column:1/-1;height:6px;background:var(--soft);border-radius:9px;overflow:hidden}
+.bar-row .tr i{display:block;height:100%;background:var(--org);border-radius:9px}
+.split{display:flex;height:14px;border-radius:9px;overflow:hidden;margin:10px 0;background:var(--line)}
+.split i{display:block;height:100%}
+.kv{display:flex;justify-content:space-between;gap:8px;font-size:14px;padding:3px 0}
+.kv b{font-weight:600}
+.empty{padding:30px 16px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font:600 17px Rubik,sans-serif;margin-bottom:4px}
+.empty svg{display:block;margin:0 auto 10px}
+.sec-t{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.sec-t h2{font-size:17px;margin-inline-end:auto}
+.link{border:0;background:none;color:var(--org);font-weight:600;cursor:pointer;padding:8px 4px;min-height:40px}
+</style>
+<main>
+ <div class="note" id="dbNote" hidden></div>
+
+ <!-- DASHBOARD -->
+ <section id="v-dash">
+  <div class="head"><h1 id="hello">أهلاً بيك</h1><span class="sub" id="todayLbl" style="margin:0"></span></div>
+  <div class="agenda" id="agenda"></div>
+  <div class="grid2">
+   <div class="card panel">
+    <div class="sec-t"><h2 data-i="upcoming">التسليمات القادمة</h2><button class="link" data-goto="deliveries" data-i="seeAll">عرض الكل</button></div>
+    <div id="upList"></div>
+   </div>
+   <div class="card panel">
+    <div class="sec-t"><h2 data-i="dueT">فلوس لسه ما اتحصلتش</h2><button class="link" data-goto="due" data-i="seeAll">عرض الكل</button></div>
+    <div id="dueList"></div>
+   </div>
+  </div>
+  <div class="card panel own">
+   <div class="sec-t"><h2 data-i="thisMonth">الشهر ده</h2><button class="link" data-v="rep" data-i="fullRep">التقارير الكاملة</button></div>
+   <div class="month" id="month"></div>
+  </div>
+ </section>
+
+ <!-- REPORTS -->
+ <section id="v-rep" hidden>
+  <div class="head">
+   <h1 data-i="tRep">التقارير</h1>
+   <div class="chips" id="dChips"></div>
+   <div class="range" id="dRange"><input type="date" id="dFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="dTo" aria-label="to"></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card stats4" id="kpis2"></div>
+  <div class="grid2">
+   <div class="card panel">
+    <h2 data-i="trend">الإيرادات وصافي الربح</h2>
+    <div class="legend"><span><i style="background:var(--navy)"></i><span data-i="revenue">الإيرادات</span></span><span><i style="background:var(--good)"></i><span data-i="netProfit">صافي الربح</span></span></div>
+    <div class="fig" id="trendFig"><svg id="trend" role="img" aria-label="trend"></svg></div>
+   </div>
+   <div class="card panel">
+    <h2 data-i="where">أين تذهب الإيرادات</h2>
+    <p class="sub" data-i="whereSub">تكلفة المنتجات والمصروفات وما يتبقى لك</p>
+    <div id="split"></div>
+    <h2 style="margin-top:16px" data-i="top">الأكثر مبيعًا</h2>
+    <div class="bars" id="topProds" style="margin-top:8px"></div>
+   </div>
+  </div>
+  <div class="sec-t"><h2 data-i="custAn">تحليل العملاء</h2></div>
+  <div class="grid4">
+   <div class="card panel"><h2 data-i="newRet">جدد ومتكررين</h2><p class="sub" data-i="newRetSub">في الفترة المختارة</p><div id="newRet"></div></div>
+   <div class="card panel"><h2 data-i="topCust">أكثر العملاء شراءً</h2><p class="sub" data-i="newRetSub">في الفترة المختارة</p><div class="bars" id="topCust"></div></div>
+   <div class="card panel"><h2 data-i="bySrc">العملاء جايين منين</h2><p class="sub" data-i="bySrcSub">الإيرادات حسب مصدر الطلب</p><div class="bars" id="bySrc"></div></div>
+   <div class="card panel"><h2 data-i="byArea">الطلبات حسب المنطقة</h2><p class="sub" data-i="newRetSub">في الفترة المختارة</p><div class="bars" id="byArea"></div></div>
+  </div>
+  <div class="card panel" style="margin-bottom:12px"><h2 data-i="team">فريق العمل</h2><p class="sub" data-i="teamSub">الطلبات اللي سجّلها كل واحد في الفترة المختارة</p><div class="bars" id="byStaff"></div></div>
+ </section>
+
+<style>
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.search{flex:1 1 220px}
+.search input{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px;font-size:16px}
+.tools{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto}@media(max-width:600px){.tools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tools .search{grid-column:1/-1}}.tools select{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:44px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{font-weight:500;color:var(--mut);font-size:12.5px;background:var(--soft);text-align:start;padding:12px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 8px;border-bottom:1px solid var(--line);vertical-align:middle;text-align:start}
+td.r,th.r{text-align:end}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+.oid{font-weight:500;color:var(--org);white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+.ph{display:block;font-size:13px;color:var(--mut);direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.items{color:var(--mut);font-size:13.5px;max-width:24ch}
+.small{display:block;color:var(--mut);font-size:12.5px}
+.acts{display:flex;gap:4px;justify-content:flex-end}
+.ic{border:1px solid var(--line);background:var(--card);border-radius:10px;width:40px;height:40px;cursor:pointer;display:inline-grid;place-items:center;color:var(--mut);text-decoration:none;flex:none}
+.ic:hover{color:var(--ink);border-color:var(--mut)}.ic.del:hover{color:var(--bad);border-color:var(--bad)}
+.ic.w{color:#1f9d55}
+.foot{display:flex;gap:16px;flex-wrap:wrap;padding:12px 4px 0;color:var(--mut);font-size:14px}.foot b{color:var(--ink)}
+.b{display:inline-block;padding:2px 8px;border-radius:6px;font-size:12.5px;font-weight:500;white-space:nowrap}
+[dir=ltr] .st{background-position:right 9px center;padding-left:12px!important;padding-right:26px!important}
+.st{background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2710%27 height=%2710%27 viewBox=%270 0 10 10%27%3E%3Cpath d=%27M2 4l3 3 3-3%27 fill=%27none%27 stroke=%27%237a7f95%27 stroke-width=%271.5%27/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 9px center;padding-left:26px!important;appearance:none;-webkit-appearance:none;border:0;border-radius:6px;padding:5px 12px;min-height:32px;font-weight:500;font-size:13px;cursor:pointer;text-align:center}
+.s-new{background-color:var(--sky);color:#3566c9}
+.s-prep{background-color:var(--lemon);color:#9a6b00}
+.s-out{background-color:var(--peach);color:#c4472a}
+.s-done{background-color:var(--mint);color:#1d8a57}
+.s-cancel{background-color:#f3f4f6;color:#6b7280}
+.p-unpaid{background:#fdeeee;color:var(--bad)}
+.p-deposit{background:var(--lemon);color:#9a6b00}
+.p-paid{background:var(--mint);color:var(--good)}
+/* mobile cards */
+.ocards{display:grid;gap:10px}
+.oc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer}
+.oc .r1{display:flex;gap:8px;align-items:flex-start}
+.oc .r1 b{font-size:16.5px}
+.oc .r1 .amt{margin-inline-start:auto;font:600 17px Rubik,sans-serif}
+.oc .its{color:var(--mut);font-size:14px;margin:4px 0 10px}
+.oc .r3{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.oc .r3 .ic{margin-inline-start:auto}
+.oc .meta{font-size:13px;color:var(--mut)}
+</style>
+ <!-- ORDERS -->
+ <section id="v-orders" hidden>
+  <div class="head"><h1 data-i="tOrders">الطلبات</h1><button class="btn ghost own" data-export="orders">⬇ <span data-i="export">تصدير Excel</span></button></div>
+  <div class="tools"><div class="search"><input id="q" type="search" data-ph="searchPh" placeholder="ابحث بالاسم أو التليفون أو رقم الطلب"></div>
+   <select id="oPeriod" aria-label="period"></select><select id="sort" aria-label="sort"></select></div>
+  <div class="chips" id="sChips" style="margin-bottom:8px"></div>
+    <div class="range" id="oRange" style="margin-bottom:8px"><input type="date" id="oFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="oTo" aria-label="to"></div>
+  <div id="oList" style="margin-top:6px"></div>
+ </section>
+
+ <!-- CUSTOMERS -->
+ <section id="v-cust" hidden>
+  <div class="head"><h1 data-i="tCust">العملاء</h1><button class="btn ghost own" data-export="cust">⬇ <span data-i="export">تصدير Excel</span></button></div>
+  <div class="tools"><div class="search"><input id="cq" type="search" data-ph="cSearchPh" placeholder="ابحث بالاسم أو التليفون أو المنطقة"></div>
+   <select id="csort" aria-label="sort"></select></div>
+  <div class="chips" id="cChips" style="margin-bottom:10px"></div>
+  <div id="cList"></div>
+ </section>
+
+<style>
+.f{display:grid;gap:5px;margin-bottom:12px}
+.f>span{font-size:14px;font-weight:500}
+.f>span em{color:var(--bad);font-style:normal}
+.f input,.f textarea,.f select,.it input{border:1px solid #d1d5db;background:var(--card);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;width:100%}
+.f textarea{min-height:70px;resize:vertical}
+.f input[aria-invalid=true],.it input[aria-invalid=true]{border-color:var(--bad)}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.err{color:var(--bad);font-size:13.5px;margin:0 0 8px}
+</style>
+ <!-- EXPENSES -->
+ <section id="v-exp" hidden>
+  <div class="head"><h1 data-i="tExp">المصروفات</h1><div class="chips" id="eChips"></div>
+   <div class="range" id="eRange"><input type="date" id="eFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="eTo" aria-label="to"></div></div>
+  <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)">
+   <form class="card panel" id="expForm" novalidate>
+    <h2 data-i="addExp">إضافة مصروف</h2>
+    <p class="sub" data-i="expHint">إيجار، تغليف، توصيل، إعلانات… كل ما ليس تكلفة طلب بعينه.</p>
+    <label class="f"><span data-i="expDesc">البيان</span><input id="exD" list="expCats" required></label>
+    <div class="row2">
+     <label class="f"><span data-i="amount">المبلغ (ج.م)</span><input id="exA" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+     <label class="f"><span data-i="date">التاريخ</span><input id="exT" type="date" required></label>
+    </div>
+    <p class="err" id="exErr"></p>
+    <button class="btn pri" style="width:100%" data-i="save">حفظ</button>
+    <datalist id="expCats"></datalist>
+   </form>
+   <div class="card" style="padding:6px 12px 14px"><div id="eTable"></div></div>
+  </div>
+ </section>
+
+ <!-- TEAM -->
+ <section id="v-team" hidden>
+  <div class="head"><h1 data-i="tTeam">فريق العمل</h1></div>
+  <p class="sub" data-i="teamHint"></p>
+  <div class="card panel" style="margin-bottom:12px"><h2 data-i="pendReq">طلبات انضمام</h2><div id="pendList"></div></div>
+  <div class="card panel"><h2 data-i="members">الأعضاء</h2><div id="memList"></div></div>
+ </section>
+
+ <!-- PRODUCTS -->
+ <section id="v-prod" hidden>
+  <div class="head"><h1 data-i="tProd">المنتجات</h1></div>
+  <p class="sub" data-i="prodHint">الأسعار والتكلفة لكل كيلو. تُملأ تلقائيًا عند تسجيل الطلب.</p>
+  <div class="card" style="padding:6px 12px 14px">
+   <div id="pTable"></div>
+   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center">
+    <button class="btn ghost" id="pAdd">＋ <span data-i="addProd">إضافة منتج</span></button>
+    <span style="margin-inline-end:auto"></span><span class="err" id="pErr" style="margin:0"></span>
+    <button class="btn pri" id="pSave" data-i="saveProds">حفظ الأسعار</button>
+   </div>
+  </div>
+ </section>
+</main>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgb(10 15 30/.35)}
+dialog::backdrop{background:rgb(15 20 36/.5)}
+@media(max-width:760px){dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radius:22px 22px 0 0}dialog[open]{animation:up .22s ease-out}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
+.dh h2{font-size:19px;margin-inline-end:auto}
+.db{padding:16px 18px}
+.df{display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card);flex-wrap:wrap;align-items:center;z-index:2}
+.it{display:grid;grid-template-columns:minmax(0,1fr) 80px 44px;gap:6px;margin-bottom:8px;align-items:center}.it .ps{border:1px solid #d9d4ce;background:var(--card);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;width:100%}.it .pn{grid-column:1/-1}
+.it .lt{grid-column:1/-1;font-size:12.5px;color:var(--mut);margin:-2px 4px 2px}
+.quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:thin}
+.quick button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:7px 11px;cursor:pointer;font-size:14px;text-align:start;line-height:1.25;min-height:46px}
+.quick button small{display:block;color:var(--mut);font-size:12px}
+.quick button{background:var(--card)}.quick button:hover{border-color:var(--pri)}.quick button:active{background:var(--pri50)}
+.add{border:1px dashed var(--line);background:none;border-radius:10px;padding:8px;min-height:44px;width:100%;cursor:pointer;color:var(--org);font-weight:600}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;min-height:44px;cursor:pointer;font-size:14.5px;white-space:nowrap}
+#fStat button[aria-pressed=true]{border-color:currentColor;font-weight:600}
+.seg button[aria-pressed=true]{border-color:var(--pri);background:var(--pri50);color:var(--pri);font-weight:500}
+details.more{border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-bottom:12px}
+details.more summary{cursor:pointer;padding:12px 0;font-weight:600;color:var(--org);list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more[open] summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+.hint{font-size:13px;color:var(--mut);background:var(--soft);border-radius:10px;padding:8px 10px;margin:-4px 0 12px}
+.tot{margin-inline-end:auto;font-size:13px;color:var(--mut);line-height:1.3}
+.tot b{font:600 21px Rubik,sans-serif;color:var(--ink);display:block}
+.dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0}
+.dl dt{color:var(--mut);font-size:14px}.dl dd{margin:0;font-weight:500}
+.lines{margin:12px 0}.lines td,.lines th{padding:8px 6px}
+.wrow{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.wrow a{font-size:14px;min-height:42px;padding:8px 12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.stats div{background:var(--bg);border-radius:12px;padding:10px}
+.stats span{display:block;font-size:12.5px;color:var(--mut)}.stats b{font:600 17px Rubik,sans-serif}
+.mlist{display:grid;gap:6px}
+.mlist button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:14px;min-height:56px;cursor:pointer;font-weight:600;text-align:start}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);background:#111827;color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:.25s;z-index:60;pointer-events:none;box-shadow:var(--sh);max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(max-width:760px){.toast{bottom:calc(90px + env(safe-area-inset-bottom))}}
+</style>
+<dialog id="dOrder">
+ <form id="orderForm" novalidate>
+  <div class="dh"><h2 id="ofTitle">طلب جديد</h2><button type="button" class="ic" data-close aria-label="close">✕</button></div>
+  <div class="db">
+   <div class="row2">
+    <label class="f"><span><span data-i="cust">اسم العميل</span> <em>*</em></span><input id="fName" list="custList" autocomplete="off" required></label>
+    <label class="f"><span data-i="phone">رقم التليفون</span><input id="fPhone" type="tel" inputmode="tel" dir="ltr" autocomplete="off" placeholder="01xxxxxxxxx" style="text-align:start"></label>
+   </div>
+   <div class="hint" id="fHint" hidden></div>
+   <label class="f"><span><span data-i="addr">العنوان</span> <em>*</em></span><input id="fAddr" autocomplete="off" required></label>
+   <div class="f"><span><span data-i="details">المنتجات</span> <em>*</em> </span>
+    <div class="quick" id="quick"></div>
+    <div id="fItems"></div>
+    <button type="button" class="add" id="addItem">＋ <span data-i="addProd">إضافة منتج</span></button>
+   </div>
+   <div class="f"><span data-i="statusT">حالة الطلب</span><div class="seg" id="fStat"></div><input type="hidden" id="fStatus"></div>
+   <div class="row2">
+    <label class="f"><span data-i="ddate">ميعاد التسليم</span><input id="fDel" type="date"></label>
+    <div class="f"><span data-i="payT">الدفع</span><div class="seg" id="fPay"></div></div>
+   </div>
+   <div class="row2" id="paidRow" hidden>
+    <label class="f"><span data-i="paidAmt">المدفوع (ج.م)</span><input id="fPaid" type="number" inputmode="decimal" min="0" step="0.01"></label>
+    <label class="f"><span data-i="method">طريقة الدفع</span><select id="fMethod"></select></label>
+   </div>
+   <details class="more" id="fMore">
+    <summary data-i="moreDet">تفاصيل إضافية (خصم، توصيل، منطقة، ملاحظات…)</summary>
+    <div class="row2">
+     <label class="f"><span data-i="subtotal">سعر المنتجات (ج.م)</span><input id="fSub" type="number" inputmode="decimal" min="0" step="0.01"></label>
+     <label class="f own"><span data-i="cost">التكلفة (ج.م)</span><input id="fCost" type="number" inputmode="decimal" min="0" step="0.01"></label>
+    </div>
+    <div class="row2">
+     <label class="f"><span data-i="discount">خصم (ج.م)</span><input id="fDisc" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+     <label class="f"><span data-i="fee">مصاريف التوصيل (ج.م)</span><input id="fFee" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0"></label>
+    </div>
+    <div class="row2">
+     <label class="f"><span data-i="area">المنطقة</span><input id="fArea" list="areaList" autocomplete="off"></label>
+     <label class="f"><span data-i="source">مصدر الطلب</span><select id="fSrc"></select></label>
+    </div>
+    <div class="row2">
+     <label class="f"><span data-i="odate">تاريخ الطلب</span><input id="fDate" type="date"></label>
+     <span></span>
+    </div>
+    <label class="f"><span data-i="notes">ملاحظات الطلب</span><textarea id="fNotes"></textarea></label>
+   </details>
+   <p class="err" id="fErr"></p>
+  </div>
+  <div class="df">
+   <div class="tot"><span data-i="total">الإجمالي</span><b id="fTotal" class="num">—</b><span id="fProfit"></span></div>
+   <button type="submit" class="btn pri" id="fSave" style="min-width:130px" data-i="saveOrder">حفظ الطلب</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="dView">
+ <div class="dh"><h2 id="vTitle"></h2><button type="button" class="ic" data-close aria-label="close">✕</button></div>
+ <div class="db" id="vBody"></div>
+ <div class="df"><button class="btn ghost own" id="vDel" style="color:var(--bad)" data-i="delete">حذف</button><span style="margin-inline-end:auto"></span><button class="btn pri" id="vEdit" data-i="edit">تعديل</button></div>
+</dialog>
+
+<dialog id="dCust">
+ <div class="dh"><h2 id="cuTitle"></h2><button type="button" class="ic" data-close aria-label="close">✕</button></div>
+ <div class="db" id="cuBody"></div>
+ <div class="df"><button class="btn ghost" id="cuSave" data-i="saveNotes">حفظ الملاحظات</button><span style="margin-inline-end:auto"></span><button class="btn pri" id="cuNew">＋ <span data-i="newOrder">طلب جديد</span></button></div>
+</dialog>
+
+<dialog id="dMore" style="width:min(420px,100vw)">
+ <div class="dh"><h2 data-i="more">المزيد</h2><button type="button" class="ic" data-close aria-label="close">✕</button></div>
+ <div class="db mlist">
+  <div class="me" style="padding:4px 4px 10px"><span class="av" id="moreAv"></span><span style="display:block"><b id="moreMe"></b></span></div>
+  <button data-mv="rep" class="own"><span>📊</span><span data-i="tRep">التقارير</span></button>
+  <button data-mv="exp" class="own"><span>🧾</span><span data-i="tExp">المصروفات</span></button>
+  <button data-mv="team" class="own"><span>🛡️</span><span data-i="tTeam">فريق العمل</span><span class="pend" data-pend hidden></span></button>
+  <button data-mv="prod" class="own"><span>🍪</span><span data-i="tProd">المنتجات والأسعار</span></button>
+  <button data-lang><span>🌐</span><span data-i="langSw">English</span></button>
+  <button data-logout style="color:var(--bad)"><span>↩</span><span data-i="logout">تسجيل خروج</span></button>
+ </div>
+</dialog>
+
+<dialog id="dConfirm" style="width:min(420px,100vw)">
+ <div class="db" style="padding-top:22px"><h2 style="font-size:20px;margin-bottom:8px" data-i="sure">تأكيد الحذف</h2><p id="cMsg" style="margin:0;color:var(--mut)"></p></div>
+ <div class="df"><span style="margin-inline-end:auto"></span><button class="btn ghost" data-close data-i="cancel">إلغاء</button><button class="btn" id="cYes" style="background:var(--bad);color:#fff" data-i="yesDel">نعم، احذف</button></div>
+</dialog>
+<datalist id="custList"></datalist><datalist id="prodList"></datalist><datalist id="areaList"></datalist>
+<style>
+.login{position:fixed;inset:0;z-index:100;background:var(--bg);display:grid;place-items:center;padding:20px;overflow:auto}
+.login::before{content:"";position:fixed;inset:0 0 auto;height:42vh;background:linear-gradient(160deg,var(--peach),var(--lemon) 60%,var(--sky));z-index:-1;border-radius:0 0 40px 40px}
+.lcard{width:min(440px,100%);background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px 24px;box-shadow:0 20px 50px rgb(43 45 66/.08)}
+.lcard h1{font-size:24px;margin:14px 0 4px}
+body.staff .own{display:none!important}
+body.locked{overflow:hidden}
+.pend{background:var(--pri);color:#fff;border-radius:999px;font-size:11.5px;padding:0 7px;margin-inline-start:auto;line-height:20px}
+.recent{display:grid;gap:8px;margin:16px 0 6px}
+.recent button{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:10px 12px;min-height:56px;cursor:pointer;text-align:start;font-size:15.5px}
+.recent button:hover{border-color:var(--pri)}
+.recent small{display:block;color:var(--mut);font-size:12.5px;direction:ltr;unicode-bidi:isolate;text-align:start}
+.av{flex:none;width:36px;height:36px;border-radius:50%;background:var(--peach);color:var(--pri);display:grid;place-items:center;font-weight:600;font-size:14px}
+.or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:14px 0}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.chk{display:flex;align-items:center;gap:10px;margin:2px 0 14px;font-size:14.5px;cursor:pointer;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--pri)}
+.me{display:flex;align-items:center;gap:10px;padding:8px 6px}
+.me b{display:block;font-weight:500;font-size:14.5px}.me .link{padding:0;min-height:0;font-size:13px}
+@media(min-width:761px){.me{order:3;margin-top:auto;border-top:1px solid var(--line);padding-top:14px}.sync{order:4;margin-top:4px!important}.top .lang{order:5}}
+@media(max-width:760px){.me{padding:0}.me>span:last-child{display:none}.me .av{cursor:pointer}}
+</style>
+<div class="login" id="gate">
+ <div class="lcard">
+  <svg width="48" height="48" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="12" fill="#f0603f"/><path d="M10 21h18l-2.3 8.5H12.3z" fill="#fff"/><path d="M11.5 21c0-4.6 3.4-8.2 7.5-8.2s7.5 3.6 7.5 8.2" fill="#ffd2c4"/><circle cx="19" cy="10.4" r="2.3" fill="#fff"/></svg>
+  <div id="s-auth" hidden>
+   <h1 data-i="lgTitle">أهلاً بيك في دفتر الطلبات</h1>
+   <div class="seg" style="margin:14px 0 16px"><button type="button" data-tab="in" aria-pressed="true" data-i="lgTab">دخول</button><button type="button" data-tab="up" aria-pressed="false" data-i="suTab">حساب جديد</button></div>
+   <form id="lgForm" novalidate>
+    <label class="f"><span data-i="phone">رقم التليفون</span><input id="lgP" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="username" style="text-align:start"></label>
+    <label class="f"><span data-i="password">كلمة السر</span><input id="lgPw" type="password" autocomplete="current-password" dir="ltr" style="text-align:start"></label>
+    <label class="chk"><input type="checkbox" id="lgRem" checked><span data-i="remember">افتكرني على الجهاز ده</span></label>
+    <p class="err" id="lgErr"></p>
+    <button class="btn pri" type="submit" style="width:100%;min-height:48px" data-i="login">دخول</button>
+    <p class="sub" style="text-align:center;margin-top:12px" data-i="forgot">نسيت كلمة السر؟ اطلب من المالك يغيّرها لك.</p>
+   </form>
+   <form id="suForm" novalidate hidden>
+    <p class="sub" data-i="suSub">بعد التسجيل، المالك لازم يوافق على حسابك قبل ما تقدر تدخل.</p>
+    <div class="row2">
+     <label class="f"><span data-i="fname">الاسم الأول</span><input id="suF" autocomplete="given-name" maxlength="40"></label>
+     <label class="f"><span data-i="lname">الاسم الأخير</span><input id="suL" autocomplete="family-name" maxlength="40"></label>
+    </div>
+    <label class="f"><span data-i="phone">رقم التليفون</span><input id="suP" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" style="text-align:start"></label>
+    <div class="row2">
+     <label class="f"><span data-i="password">كلمة السر</span><input id="suPw" type="password" autocomplete="new-password" dir="ltr" style="text-align:start"></label>
+     <label class="f"><span data-i="password2">تأكيد كلمة السر</span><input id="suPw2" type="password" autocomplete="new-password" dir="ltr" style="text-align:start"></label>
+    </div>
+    <p class="err" id="suErr"></p>
+    <button class="btn pri" type="submit" style="width:100%;min-height:48px" data-i="signup">إنشاء الحساب</button>
+   </form>
+  </div>
+  <div id="s-pending" hidden>
+   <h1 id="pT">طلبك اتبعت للمالك</h1>
+   <p class="sub" id="pS"></p>
+   <div style="display:flex;gap:8px;margin-top:16px"><button class="btn pri" id="pRefresh" data-i="refresh">تحديث</button><button class="btn ghost" data-logout data-i="logout">تسجيل خروج</button></div>
+  </div>
+  <div id="s-setup" hidden>
+   <h1 data-i="setupT">التطبيق محتاج إعداد</h1>
+   <p class="sub" data-i="setupS">حط رابط ومفتاح Supabase في ملف config.js. الخطوات في ملف README.</p>
+  </div>
+  <div style="text-align:center;margin-top:10px"><button type="button" class="link" data-lang data-i="langSw">English</button></div>
+ </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
