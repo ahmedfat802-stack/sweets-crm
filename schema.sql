@@ -132,6 +132,9 @@ create table if not exists public.orders (
   updated_at    timestamptz not null default now(),
   updated_by    uuid references public.profiles (id) on delete set null
 );
+-- Trash: a deleted order keeps its row with deleted_at set, and can be restored.
+alter table public.orders add column if not exists deleted_at timestamptz;
+alter table public.orders add column if not exists deleted_by uuid references public.profiles (id) on delete set null;
 create index if not exists orders_order_date_idx on public.orders (order_date);
 create index if not exists orders_status_idx on public.orders (status);
 
@@ -147,6 +150,7 @@ create or replace function public.orders_before_write() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   if tg_op = 'INSERT' then
+    new.deleted_at := null; new.deleted_by := null;
     new.num := nextval('order_num_seq');
     new.id := 'ORD-' || new.num;
     new.created_at := now();
@@ -154,6 +158,16 @@ begin
   else
     new.id := old.id; new.num := old.num;
     new.created_at := old.created_at; new.created_by := old.created_by;
+    -- only owners move orders to the trash or bring them back
+    if new.deleted_at is distinct from old.deleted_at then
+      if auth.uid() is not null and not public.is_owner() then
+        raise exception 'only the owner can delete or restore orders';
+      end if;
+      if new.deleted_at is null then new.deleted_by := null;
+      else new.deleted_at := now(); new.deleted_by := auth.uid(); end if;
+    else
+      new.deleted_by := old.deleted_by;
+    end if;
   end if;
   new.updated_at := now();
   new.updated_by := auth.uid();
