@@ -171,14 +171,18 @@ document.addEventListener("click",e=>{if(!e.target.closest("[data-lang]"))return
 /* ================= chips ================= */
 const perName=()=>G.k==="custom"?t("custom"):t(G.k==="month"?"thisMonth":G.k);
 function gChips(){
- $("#gChips").innerHTML=PERIODS.map(k=>`<button class="chip" data-g="${k}" aria-pressed="${G.k===k}">${esc(t(k))}</button>`).join("");
+ $("#gChips").innerHTML=PERIODS.map(k=>`<button type="button" data-g="${k}" aria-pressed="${G.k===k}">${esc(t(k))}</button>`).join("");$("#gLbl").textContent=t(G.k);
  $("#gRange").classList.toggle("on",G.k==="custom");$("#gFrom").value=G.from||"";$("#gTo").value=G.to||"";
  const[x,y]=rangeOf(G),f=d=>pd(d).toLocaleDateString(loc(),{day:"numeric",month:"short"});
- $("#gTxt").textContent=G.k==="all"||G.k==="custom"?"":x===y?f(x):`${f(x)} – ${f(y)}`;
+ $("#gTxt").textContent=G.k==="all"||(G.k==="custom"&&!(G.from&&G.to))?"":x===y?f(x):`${f(x)} – ${f(y)}`;
 }
 function setG(k){G.k=k;if(k==="custom"&&!G.from){const[x,y]=rangeOf({k:"month"});G.from=x;G.to=y}gChips();render()}
-$("#gChips").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b)setG(b.dataset.g)});
-$("#gFrom").onchange=$("#gTo").onchange=()=>{G.from=$("#gFrom").value;G.to=$("#gTo").value;render()};
+const gOpen=on=>{$("#gPop").hidden=!on;$("#gBtn").setAttribute("aria-expanded",on)};
+$("#gBtn").onclick=()=>gOpen($("#gPop").hidden);
+$("#gChips").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;setG(b.dataset.g);if(b.dataset.g==="custom")$("#gFrom").focus?.();else gOpen(false)});
+document.addEventListener("click",e=>{if(!$("#gPop").hidden&&!e.composedPath().includes($("#gBar")))gOpen(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#gPop").hidden){gOpen(false);$("#gBtn").focus()}});
+$("#gFrom").onchange=$("#gTo").onchange=()=>{G.from=$("#gFrom").value;G.to=$("#gTo").value;gChips();render()};
 document.addEventListener("click",e=>{if(e.target.closest("[data-gall]"))setG("all")});
 const allBtn=()=>G.k==="all"?"":`<div class="gall"><button class="btn ghost" data-gall>${esc(t("showAll"))}</button></div>`;
 {const tp=document.querySelector(".top"),sz=()=>{const hh=tp?tp.offsetHeight:0;document.documentElement.style.setProperty("--topH",(hh<200?hh:0)+"px")};sz();try{new ResizeObserver(sz).observe(tp)}catch(e){addEventListener("resize",sz)}}
