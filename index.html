@@ -336,7 +336,8 @@ dialog::backdrop{background:rgb(15 20 36/.5)}
 .db{padding:16px 18px}
 .df{display:flex;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--card);flex-wrap:wrap;align-items:center;z-index:2}
 .it{display:grid;grid-template-columns:minmax(0,1fr) 80px 44px;gap:6px;margin-bottom:8px;align-items:center}.it .ps{border:1px solid #d9d4ce;background:var(--card);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;width:100%}.it .pn{grid-column:1/-1}
-.it .lt{grid-column:1/-1;font-size:12.5px;color:var(--mut);margin:-2px 4px 2px}
+.it .usz{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 2px 2px}.it .usz button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px;min-height:34px;font-size:13.5px;cursor:pointer}.it .usz button[aria-pressed=true]{border-color:var(--pri);background:var(--pri50);color:var(--pri);font-weight:500}
+.it .lt{font-size:12.5px;color:var(--mut);margin-inline-start:auto}
 .quick{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px;scrollbar-width:thin}
 .quick button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:7px 11px;cursor:pointer;font-size:14px;text-align:start;line-height:1.25;min-height:46px}
 .quick button small{display:block;color:var(--mut);font-size:12px}
