@@ -107,6 +107,7 @@ const ICO={v:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 /* ================= state ================= */
 let sb=null,me=null,profiles={},IS_OWNER=false;
 let orders=[],trash=[],expenses=[],catalog=[],custDocs={},orderCosts={},CUST=new Map(),loadedO=false,loadedE=false,loadedC=false;
+let costManual={};/* order id -> cost typed by hand */
 let view="dash",autoS=true,autoC=true,editing=null,viewing=null,viewingCust=null,confirmFn=null,payState="unpaid";
 const G={k:"month"};const ranges={d:G,o:G,e:G};/* one shared date filter */
 const PERIODS=["today","yest","week","month","lmonth","all","custom"];
@@ -416,7 +417,7 @@ $("#pTable").addEventListener("input",e=>{const f=e.target.dataset.f,row=e.targe
 $("#pTable").addEventListener("click",e=>{const b=e.target.closest("[data-pd]");if(!b)return;pDraft.splice(+b.closest("[data-p]").dataset.p,1);renderProds()});
 $("#pAdd").onclick=()=>{pDraft=pDraft||[];pDraft.push({id:"p"+Date.now().toString(36),name:"",price:"",cost:""});renderProds();const all=document.querySelectorAll('#pTable [data-f="name"]');all[all.length-1]?.focus()};
 $("#pSave").onclick=async()=>{const list=(pDraft||[]).map(c=>({id:c.id||("p"+Math.random().toString(36).slice(2,8)),name:String(c.name||"").trim(),price:Number(c.price),cost:Number(c.cost)}));
- if(list.some(c=>!c.name||!(c.price>0)||!(c.cost>=0))){$("#pErr").textContent=t("eProd");return}$("#pErr").textContent="";
+ if((pDraft||[]).some(c=>c.cost===""||c.cost==null)||list.some(c=>!c.name||!(c.price>0)||!(c.cost>=0))){$("#pErr").textContent=t("eProd");return}$("#pErr").textContent="";
  $("#pSave").disabled=true;const ok=await saveCatalog(list);$("#pSave").disabled=false;
  if(ok){pDraft=null;await loadProducts();toast(t("prodSaved"));render()}};
 
@@ -482,7 +483,7 @@ function openOrder(o,c){
  const box=$("#fItems");box.innerHTML="";(o?.items?.length?o.items:[{name:"",qty:1}]).forEach(i=>box.append(itemRow(i.name,i.qty,i.unit)));
  $("#fErr").textContent="";dO.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
  $("#fMore").open=!!(o&&(o.discount||o.deliveryFee||o.notes||o.area));
- autoS=autoC=!o;quick();fillFromCust(c);custHint();calcTotals();
+ autoS=!o;autoC=!o||!costManual[o.id];quick();fillFromCust(c);custHint();calcTotals();
  if(dO.open)dO.close();dO.showModal();if(!isMob())setTimeout(()=>$("#fName").focus(),30);
 }
 document.querySelectorAll("dialog [data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
@@ -614,7 +615,7 @@ const expFromDb=e=>({id:e.id,desc:e.description,amount:+e.amount,date:e.expense_
 async function insertOrder(d){const r=await dbDo(sb.from("orders").insert(toDb(d)).select().single());if(!r)return null;applyOrderRow(r);return r.id}
 async function updateOrder(id,d){const r=await dbDo(sb.from("orders").update(toDb(d)).eq("id",id).select().single());if(!r)return false;applyOrderRow(r);return true}
 async function setTrashed(id,on){const r=await dbDo(sb.from("orders").update({deleted_at:on?new Date().toISOString():null}).eq("id",id).select().single());if(!r)return false;applyOrderRow(r);return true}
-async function saveCost(id,cost,manual){const r=await dbDo(sb.from("order_costs").upsert({order_id:id,cost:r2(cost),manual}));if(r){orderCosts[id]=r2(cost);orders.forEach(o=>{if(o.id===id)o.cost=r2(cost)})}return!!r}
+async function saveCost(id,cost,manual){const r=await dbDo(sb.from("order_costs").upsert({order_id:id,cost:r2(cost),manual}));if(r){orderCosts[id]=r2(cost);costManual[id]=!!manual;orders.forEach(o=>{if(o.id===id)o.cost=r2(cost)})}return!!r}
 async function saveCatalog(list){
  const old=new Map(catalog.map(c=>[c.id,c])),keep=new Set();
  for(const[i,c]of list.entries()){
@@ -630,7 +631,7 @@ async function saveCatalog(list){
 /* ================= loading ================= */
 async function dq(table,build){const{data,error}=await build(sb.from(table));if(error)throw error;return data}
 async function loadOrders(){
- if(IS_OWNER){const cs=await dq("order_costs",x=>x.select("order_id,cost"));orderCosts=Object.fromEntries(cs.map(c=>[c.order_id,+c.cost]))}
+ if(IS_OWNER){const cs=await dq("order_costs",x=>x.select("order_id,cost,manual"));orderCosts=Object.fromEntries(cs.map(c=>[c.order_id,+c.cost]));costManual=Object.fromEntries(cs.map(c=>[c.order_id,!!c.manual]))}
  const rows=[];for(let from=0;;from+=1000){const part=await dq("orders",x=>x.select("*").order("num").range(from,from+999));rows.push(...part);if(part.length<1000)break}
  const all=rows.map(fromDb);orders=all.filter(o=>!o.deletedAt);trash=all.filter(o=>o.deletedAt);loadedO=true}
 async function loadProducts(){
@@ -659,7 +660,7 @@ function subscribe(){if(channel)sb.removeChannel(channel);
  channel=sb.channel("crm-changes");
  const on=(tb,f)=>channel.on("postgres_changes",{event:"*",schema:"public",table:tb},p=>{try{f(p)}catch(e){console.error(e);reloadSoon(tb)}renderSoon()});
  on("orders",p=>{if(p.eventType==="DELETE")dropOrder(p.old?.id);else applyOrderRow(p.new)});
- on("order_costs",p=>{if(p.eventType==="DELETE")return;const r=p.new;orderCosts[r.order_id]=+r.cost;[...orders,...trash].forEach(o=>{if(o.id===r.order_id)o.cost=+r.cost})});
+ on("order_costs",p=>{if(p.eventType==="DELETE")return;const r=p.new;orderCosts[r.order_id]=+r.cost;costManual[r.order_id]=!!r.manual;[...orders,...trash].forEach(o=>{if(o.id===r.order_id)o.cost=+r.cost})});
  on("expenses",p=>{if(p.eventType==="DELETE"){expenses=expenses.filter(e=>e.id!==p.old?.id);return}const e=expFromDb(p.new);expenses=expenses.filter(x=>x.id!==e.id);expenses.push(e)});
  on("customer_notes",p=>{if(p.eventType==="DELETE"){delete custDocs[p.old?.key];return}const n=p.new;custDocs[n.key]={notes:n.notes||"",source:n.source||"",name:n.name}});
  ["products","product_costs","profiles"].forEach(tb=>channel.on("postgres_changes",{event:"*",schema:"public",table:tb},()=>reloadSoon(tb)));
@@ -750,7 +751,7 @@ else{
    GitHub Pages lets browsers keep old files for up to 10 minutes.
    When a newer app.js is online, refresh the cached files and reload once
    (never while a popup is open, so nothing being typed is lost). */
-const BUILD="2026-12-13.4";
+const BUILD="2026-12-13.5";
 async function checkUpdate(){
  if(document.querySelector("dialog[open]"))return;
  try{
