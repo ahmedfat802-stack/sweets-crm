@@ -386,9 +386,9 @@ function renderExp(){
  const el=$("#eTable");
  if(!loadedE){el.innerHTML=`<p class="empty">${t("loading")}</p>`;return}
  if(!l.length){el.innerHTML=G.k!=="all"&&expenses.length?emptyBox(t("noInPeriod"),t("noInPeriodSub"))+allBtn():emptyBox(t("noExp"),t("expHint"));return}
- el.innerHTML=`<table><thead><tr><th>${t("expDesc")}</th><th class="r">${t("amount")}</th><th>${t("date")}</th><th></th></tr></thead><tbody>${l.map(e=>`<tr data-e="${esc(e.id)}" style="cursor:default"><td>${esc(e.desc)}</td><td class="r num">${esc(money(e.amount))}</td><td class="num">${esc(fdate(e.date))}</td><td class="r"><button class="ic del" data-ed aria-label="${t("delete")}">✕</button></td></tr>`).join("")}</tbody></table><div class="foot"><span>${t("expenses")}: <b class="num">${esc(money(l.reduce((a,e)=>a+(+e.amount||0),0)))}</b></span></div>`;
+ el.innerHTML=`<div class="elist">${l.map(e=>`<div class="erow" data-e="${esc(e.id)}"><div class="ed"><b>${esc(e.desc)}</b><span class="num">${esc(fdate(e.date))}</span></div><span class="ea num">${esc(money(e.amount))}</span><button class="ic del" data-ed aria-label="${t("delete")}">✕</button></div>`).join("")}</div><div class="foot"><span>${t("expenses")}: <b class="num">${esc(money(l.reduce((a,e)=>a+(+e.amount||0),0)))}</b></span></div>`;
 }
-$("#eTable").addEventListener("click",ev=>{const b=ev.target.closest("[data-ed]");if(!b)return;const id=b.closest("tr").dataset.e,x=expenses.find(e=>e.id===id);if(!x)return;
+$("#eTable").addEventListener("click",ev=>{const b=ev.target.closest("[data-ed]");if(!b)return;const id=b.closest("[data-e]").dataset.e,x=expenses.find(e=>e.id===id);if(!x)return;
  confirmBox(t("delExp",{n:x.desc}),async()=>{if(await dbDo(sb.from("expenses").delete().eq("id",id))){expenses=expenses.filter(e=>e.id!==id);toast(t("deleted"));render()}})});
 $("#exT").value=today();
 $("#expForm").addEventListener("submit",async ev=>{ev.preventDefault();
@@ -748,7 +748,7 @@ else{
    GitHub Pages lets browsers keep old files for up to 10 minutes.
    When a newer app.js is online, refresh the cached files and reload once
    (never while a popup is open, so nothing being typed is lost). */
-const BUILD="2026-12-13.2";
+const BUILD="2026-12-13.3";
 async function checkUpdate(){
  if(document.querySelector("dialog[open]"))return;
  try{
