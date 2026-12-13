@@ -237,7 +237,8 @@ function renderDash(){
  const lateL=act.filter(o=>ddate(o)<td),todayL=act.filter(o=>ddate(o)===td),tomL=act.filter(o=>ddate(o)===tm),dueL=orders.filter(o=>due(o)>0),dueSum=dueL.reduce((s,o)=>s+due(o),0);
  const hr=new Date().getHours();$("#hello").textContent=t(hr<12?"helloM":hr<17?"helloA":"helloE");
  $("#agenda").innerHTML=[["a1","agToday",todayL.length,"deliveries",tomL.length?`${t("tomorrow")}: ${tomL.length}`:""],[lateL.length?"a2 warn":"a2","agLate",lateL.length,"late",""],["a3","agDue",money(dueSum),"due",`${dueL.length} ${t("agOrders")}`]].map(([c,k,v,g,s])=>`<button class="ag ${c}" data-goto="${g}"><span>${esc(t(k))}</span><b class="num ${c.includes("warn")?"neg":""}">${esc(v)}</b>${s?`<span>${esc(s)}</span>`:""}</button>`).join("");
- const up=act.filter(o=>ddate(o)<=addD(td,7)).sort((a,b)=>ddate(a).localeCompare(ddate(b))).slice(0,6);
+ /* every order not delivered yet, nearest delivery date first (overdue ones come first) */
+ const up=[...act].sort((a,b)=>ddate(a).localeCompare(ddate(b))||String(a.id).localeCompare(String(b.id)));$("#upN").textContent=loadedO&&up.length?`(${up.length})`:"";
  const when=o=>{const d=ddate(o);return d<td?`<span class="neg">${t("late")} · ${esc(sdate(d))}</span>`:d===td?t("todayW"):d===tm?t("tomorrow"):esc(sdate(d))};
  $("#upList").innerHTML=!loadedO?`<p class="sub">${t("loading")}</p>`:up.length?up.map(o=>miniRow(o,`${when(o)} · <span class="b s-${ost(o)}">${esc(t("st_"+ost(o)))}</span> · ${esc(money(o.price))}`)).join(""):`<p class="sub">${t("noUp")}</p>`;
  const dl=[...dueL].sort((a,b)=>due(b)-due(a)).slice(0,6);
@@ -751,7 +752,7 @@ else{
    GitHub Pages lets browsers keep old files for up to 10 minutes.
    When a newer app.js is online, refresh the cached files and reload once
    (never while a popup is open, so nothing being typed is lost). */
-const BUILD="2026-12-13.5";
+const BUILD="2026-12-13.6";
 async function checkUpdate(){
  if(document.querySelector("dialog[open]"))return;
  try{
