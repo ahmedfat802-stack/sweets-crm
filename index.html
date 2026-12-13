@@ -329,6 +329,12 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
 <style>
 dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgb(10 15 30/.35)}
 dialog::backdrop{background:rgb(15 20 36/.5)}
+/* Mobile: popups only scroll up and down (iPhone Safari draws date fields wider than the screen and lets the sheet slide sideways) */
+dialog{overflow-x:hidden;overscroll-behavior:contain}dialog>*,dialog form>*{max-width:100%}
+dialog .db,dialog form{overflow-x:clip}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;text-align:start}
+input[type=date]::-webkit-date-and-time-value{text-align:start;min-height:1.5em}
+input[type=date]::-webkit-calendar-picker-indicator{margin:0}
 @media(max-width:760px){dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radius:22px 22px 0 0}dialog[open]{animation:up .22s ease-out}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 .dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:2}
