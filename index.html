@@ -385,6 +385,10 @@ details.more[open] summary{border-bottom:1px solid var(--line);margin-bottom:12p
     <div id="fItems"></div>
     <button type="button" class="add" id="addItem">＋ <span data-i="addProd">إضافة منتج</span></button>
    </div>
+   <div class="f"><span><span data-i="odate">تاريخ الطلب</span> <small class="ddtxt" id="fDateTxt"></small></span>
+    <div class="seg" id="fDateQuick"></div>
+    <input id="fDate" type="date" aria-label="تاريخ الطلب" class="ddpick">
+   </div>
    <div class="f"><span><span data-i="ddPick">تاريخ التسليم</span> <small class="ddtxt" id="fDelTxt"></small></span>
     <div class="seg" id="fDelQuick"></div>
     <input id="fDel" type="date" aria-label="تاريخ التسليم" class="ddpick">
@@ -408,10 +412,6 @@ details.more[open] summary{border-bottom:1px solid var(--line);margin-bottom:12p
     <div class="row2">
      <label class="f"><span data-i="area">المنطقة</span><input id="fArea" list="areaList" autocomplete="off"></label>
      <label class="f"><span data-i="source">مصدر الطلب</span><select id="fSrc"></select></label>
-    </div>
-    <div class="row2">
-     <label class="f"><span data-i="odate">تاريخ الطلب</span><input id="fDate" type="date"></label>
-     <span></span>
     </div>
     <label class="f"><span data-i="notes">ملاحظات الطلب</span><textarea id="fNotes"></textarea></label>
    </details>
