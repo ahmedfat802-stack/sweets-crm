@@ -185,7 +185,8 @@ language plpgsql security definer set search_path = public as $$
 declare c numeric(10, 2);
 begin
   if tg_op = 'UPDATE' and new.items = old.items then return new; end if;
-  select coalesce(sum((it ->> 'qty')::numeric * coalesce(pc.cost, 0)), 0)
+  -- a half-kilo box (unit = 'half') costs half the kilo cost
+  select coalesce(sum((it ->> 'qty')::numeric * coalesce(pc.cost, 0) * case when it ->> 'unit' = 'half' then 0.5 else 1 end), 0)
     into c
     from jsonb_array_elements(new.items) it
     left join products p on p.name = it ->> 'name'
