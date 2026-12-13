@@ -484,7 +484,9 @@ function openOrder(o,c){
  const box=$("#fItems");box.innerHTML="";(o?.items?.length?o.items:[{name:"",qty:1}]).forEach(i=>box.append(itemRow(i.name,i.qty,i.unit)));
  $("#fErr").textContent="";dO.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
  $("#fMore").open=!!(o&&(o.discount||o.deliveryFee||o.notes||o.area));
- autoS=!o;autoC=!o||!costManual[o.id];quick();fillFromCust(c);custHint();calcTotals();
+ /* editing: keep the price automatic if it still equals the sum of its lines (nobody typed it by hand) */
+ const lineSum=o&&(o.items||[]).length&&o.items.every(i=>i.unitPrice!=null)?r2(o.items.reduce((s,i)=>s+(+i.unitPrice)*(+i.qty||0),0)):null;
+ autoS=!o||(lineSum!=null&&Math.abs(lineSum-(+(o.subtotal??o.price)||0))<0.01);autoC=!o||!costManual[o.id];quick();fillFromCust(c);custHint();calcTotals();
  if(dO.open)dO.close();dO.showModal();if(!isMob())setTimeout(()=>$("#fName").focus(),30);
 }
 document.querySelectorAll("dialog [data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
@@ -752,7 +754,7 @@ else{
    GitHub Pages lets browsers keep old files for up to 10 minutes.
    When a newer app.js is online, refresh the cached files and reload once
    (never while a popup is open, so nothing being typed is lost). */
-const BUILD="2026-12-13.6";
+const BUILD="2026-12-13.7";
 async function checkUpdate(){
  if(document.querySelector("dialog[open]"))return;
  try{
