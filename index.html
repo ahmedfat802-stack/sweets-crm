@@ -148,6 +148,7 @@ main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px)
 .erow{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line)}
 .erow .ed{flex:1;min-width:0}.erow .ed b{display:block;font-weight:500;overflow-wrap:anywhere}.erow .ed span{font-size:13px;color:var(--mut)}
 .erow .ea{font-weight:600;white-space:nowrap}
+.uplist{max-height:460px;overflow-y:auto;overscroll-behavior:contain}
 .small.hl{display:block;color:var(--pri);margin-top:4px}.small.hl:empty{display:none}#pTable tr:has(+ .hrow)>td{border-bottom:0}#pTable .hrow>td{padding-top:0}#pTable .hrow:hover{background:none}.hrule{margin:8px 4px 2px;color:var(--mut)}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--mut);flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px;vertical-align:middle}
@@ -182,8 +183,8 @@ main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px)
   <div class="agenda" id="agenda"></div>
   <div class="grid2">
    <div class="card panel">
-    <div class="sec-t"><h2 data-i="upcoming">التسليمات القادمة</h2><button class="link" data-goto="deliveries" data-i="seeAll">عرض الكل</button></div>
-    <div id="upList"></div>
+    <div class="sec-t"><h2><span data-i="upcoming">التسليمات القادمة</span> <small class="num" id="upN" style="color:var(--mut);font-weight:400"></small></h2><button class="link" data-goto="deliveries" data-i="seeAll">عرض الكل</button></div>
+    <div id="upList" class="uplist"></div>
    </div>
    <div class="card panel">
     <div class="sec-t"><h2 data-i="dueT">فلوس لسه ما اتحصلتش</h2><button class="link" data-goto="due" data-i="seeAll">عرض الكل</button></div>
@@ -555,7 +556,7 @@ body.locked{overflow:hidden}
 <div class="toast" id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=2026-12-13.5"></script>
-<script src="app.js?v=2026-12-13.5"></script>
+<script src="config.js?v=2026-12-13.6"></script>
+<script src="app.js?v=2026-12-13.6"></script>
 </body>
 </html>
