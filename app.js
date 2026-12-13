@@ -754,7 +754,7 @@ else{
    GitHub Pages lets browsers keep old files for up to 10 minutes.
    When a newer app.js is online, refresh the cached files and reload once
    (never while a popup is open, so nothing being typed is lost). */
-const BUILD="2026-12-13.7";
+const BUILD="2026-12-13.8";
 async function checkUpdate(){
  if(document.querySelector("dialog[open]"))return;
  try{
@@ -765,6 +765,6 @@ async function checkUpdate(){
   if(!document.querySelector("dialog[open]"))location.reload();
  }catch(e){}
 }
-setTimeout(checkUpdate,3000);
+setTimeout(checkUpdate,3000);setInterval(checkUpdate,2*60*1000);addEventListener("focus",checkUpdate);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 }
