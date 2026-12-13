@@ -25,7 +25,7 @@ revenue:["الإيرادات","Revenue"],orders:["عدد الطلبات","Orders
 trend:["الإيرادات وصافي الربح","Revenue and net profit"],where:["أين تذهب الإيرادات","Where revenue goes"],whereSub:["تكلفة المنتجات والمصروفات وما يتبقى لك","Product costs, expenses and what you keep"],top:["الأكثر مبيعًا","Best sellers"],
 upcoming:["التسليمات القادمة","Upcoming deliveries"],dueT:["فلوس لسه ما اتحصلتش","Money still to collect"],seeAll:["عرض الكل","See all"],
 agToday:["تسليمات النهاردة","Deliveries today"],agTom:["تسليمات بكرة","Deliveries tomorrow"],agLate:["متأخرة","Overdue"],agDue:["متبقي تحصيله","To collect"],agOrders:["طلب","orders"],
-late:["متأخر","Overdue"],tomorrow:["بكرة","Tomorrow"],yesterday:["امبارح","Yesterday"],eDates:["تاريخ التسليم لازم يكون في يوم الطلب أو بعده","The delivery date must be on or after the order date"],todayW:["النهاردة","Today"],noUp:["مفيش تسليمات قريبة","No upcoming deliveries"],noDue:["كل الفلوس اتحصلت","Everything is collected"],
+late:["متأخر","Overdue"],tomorrow:["بكرة","Tomorrow"],yest:["امبارح","Yesterday"],lmonth:["الشهر اللي فات","Last month"],showAll:["اعرض كل الفترات","Show all dates"],noInPeriod:["مفيش حاجة في الفترة دي","Nothing in this period"],noInPeriodSub:["غيّر التاريخ من فوق أو اعرض كل الفترات.","Change the dates above or show all dates."],yesterday:["امبارح","Yesterday"],eDates:["تاريخ التسليم لازم يكون في يوم الطلب أو بعده","The delivery date must be on or after the order date"],todayW:["النهاردة","Today"],noUp:["مفيش تسليمات قريبة","No upcoming deliveries"],noDue:["كل الفلوس اتحصلت","Everything is collected"],
 custAn:["تحليل العملاء","Customer insights"],newRet:["جدد ومتكررين","New vs returning"],newRetSub:["في الفترة المختارة","In the selected period"],topCust:["أكثر العملاء شراءً","Top customers"],bySrc:["العملاء جايين منين","Where customers come from"],bySrcSub:["الإيرادات حسب مصدر الطلب","Revenue by order source"],byArea:["الطلبات حسب المنطقة","Orders by area"],
 newC:["عملاء جدد","New customers"],retC:["عملاء متكررين","Returning customers"],ofRevShort:["من الإيرادات","of revenue"],noArea:["بدون منطقة","No area"],
 searchPh:["ابحث بالاسم أو التليفون أو رقم الطلب","Search by name, phone or order ID"],cSearchPh:["ابحث بالاسم أو التليفون أو المنطقة","Search by name, phone or area"],
@@ -108,12 +108,15 @@ const ICO={v:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke
 let sb=null,me=null,profiles={},IS_OWNER=false;
 let orders=[],trash=[],expenses=[],catalog=[],custDocs={},orderCosts={},CUST=new Map(),loadedO=false,loadedE=false,loadedC=false;
 let view="dash",autoS=true,autoC=true,editing=null,viewing=null,viewingCust=null,confirmFn=null,payState="unpaid";
-const ranges={d:{k:"month"},o:{k:"all"},e:{k:"month"}};
+const G={k:"month"};const ranges={d:G,o:G,e:G};/* one shared date filter */
+const PERIODS=["today","yest","week","month","lmonth","all","custom"];
 let q="",sort="date-desc",sFilter="all",cq="",csort="spent",cFilter="all",awayDays=60;
 
 function rangeOf(r){
  const n=new Date();
  if(r.k==="today")return[today(),today()];
+ if(r.k==="yest"){const y=addD(today(),-1);return[y,y]}
+ if(r.k==="lmonth")return[ymd(new Date(n.getFullYear(),n.getMonth()-1,1)),ymd(new Date(n.getFullYear(),n.getMonth(),0))];
  if(r.k==="week"){const s=new Date(n);s.setDate(s.getDate()-((s.getDay()+1)%7));return[ymd(s),addD(ymd(s),6)]}
  if(r.k==="month")return[ymd(new Date(n.getFullYear(),n.getMonth(),1)),ymd(new Date(n.getFullYear(),n.getMonth()+1,0))];
  if(r.k==="custom")return[r.from||"0000-01-01",r.to||"9999-12-31"];
@@ -161,27 +164,26 @@ function applyLang(){
  $("#fMethod").innerHTML=METHODS.map(m=>`<option value="${m}">${t("pm_"+m)}</option>`).join("");
  $("#fSrc").innerHTML=`<option value="">${t("src_none")}</option>`+SOURCES.map(s=>`<option value="${s}">${t("src_"+s)}</option>`).join("");
 
- paySeg();statSeg();dateSeg();delSeg();renderAuthTexts();["d","e"].forEach(chips);$("#oPeriod").innerHTML=["all","today","week","month","custom"].map(k=>`<option value="${k}">${t(k)}</option>`).join("");$("#oPeriod").value=ranges.o.k;sChips();cChips();quick();calcTotals();setSync();render();
+ paySeg();statSeg();dateSeg();delSeg();renderAuthTexts();gChips();sChips();cChips();quick();calcTotals();setSync();render();
 }
 document.addEventListener("click",e=>{if(!e.target.closest("[data-lang]"))return;lang=lang==="ar"?"en":"ar";try{localStorage.setItem("crm-lang",lang)}catch(x){}$("#dMore").close?.();applyLang()});
 
 /* ================= chips ================= */
-function chips(p){
- const r=ranges[p];
- $("#"+p+"Chips").innerHTML=["today","week","month","all","custom"].map(k=>`<button class="chip" data-k="${k}" aria-pressed="${r.k===k}">${t(k)}</button>`).join("");
- $("#"+p+"Range").classList.toggle("on",r.k==="custom");
+const perName=()=>G.k==="custom"?t("custom"):t(G.k==="month"?"thisMonth":G.k);
+function gChips(){
+ $("#gChips").innerHTML=PERIODS.map(k=>`<button class="chip" data-g="${k}" aria-pressed="${G.k===k}">${esc(t(k))}</button>`).join("");
+ $("#gRange").classList.toggle("on",G.k==="custom");$("#gFrom").value=G.from||"";$("#gTo").value=G.to||"";
+ const[x,y]=rangeOf(G),f=d=>pd(d).toLocaleDateString(loc(),{day:"numeric",month:"short"});
+ $("#gTxt").textContent=G.k==="all"||G.k==="custom"?"":x===y?f(x):`${f(x)} – ${f(y)}`;
 }
-$("#oPeriod").onchange=e=>{const r=ranges.o;r.k=e.target.value;if(r.k==="custom"&&!r.from){const[a,c]=rangeOf({k:"month"});r.from=a;r.to=c;$("#oFrom").value=a;$("#oTo").value=c}$("#oRange").classList.toggle("on",r.k==="custom");renderOrders()};
-$("#oFrom").onchange=$("#oTo").onchange=()=>{ranges.o.from=$("#oFrom").value;ranges.o.to=$("#oTo").value;renderOrders()};
-["d","e"].forEach(p=>{
- $("#"+p+"Chips").addEventListener("click",ev=>{const b=ev.target.closest(".chip");if(!b)return;const r=ranges[p];r.k=b.dataset.k;
-  if(r.k==="custom"&&!r.from){const[a,c]=rangeOf({k:"month"});r.from=a;r.to=c;$("#"+p+"From").value=a;$("#"+p+"To").value=c}
-  chips(p);render()});
- const up=()=>{ranges[p].from=$("#"+p+"From").value;ranges[p].to=$("#"+p+"To").value;render()};
- $("#"+p+"From").onchange=up;$("#"+p+"To").onchange=up;
-});
+function setG(k){G.k=k;if(k==="custom"&&!G.from){const[x,y]=rangeOf({k:"month"});G.from=x;G.to=y}gChips();render()}
+$("#gChips").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(b)setG(b.dataset.g)});
+$("#gFrom").onchange=$("#gTo").onchange=()=>{G.from=$("#gFrom").value;G.to=$("#gTo").value;render()};
+document.addEventListener("click",e=>{if(e.target.closest("[data-gall]"))setG("all")});
+const allBtn=()=>G.k==="all"?"":`<div class="gall"><button class="btn ghost" data-gall>${esc(t("showAll"))}</button></div>`;
+{const tp=document.querySelector(".top"),sz=()=>{const hh=tp?tp.offsetHeight:0;document.documentElement.style.setProperty("--topH",(hh<200?hh:0)+"px")};sz();try{new ResizeObserver(sz).observe(tp)}catch(e){addEventListener("resize",sz)}}
 function sChips(){
- const cnt=k=>orders.filter(o=>k==="all"?true:k==="active"?ACTIVE.includes(ost(o)):k==="due"?due(o)>0:ost(o)===k).length;
+ const GR=rangeOf(G),cnt=k=>orders.filter(o=>inR(o.date,GR)).filter(o=>k==="all"?true:k==="active"?ACTIVE.includes(ost(o)):k==="due"?due(o)>0:ost(o)===k).length;
  $("#sChips").innerHTML=["all","active",...STATUS,"due"].map(k=>`<button class="chip" data-s="${k}" aria-pressed="${sFilter===k}">${t(k==="all"?"cAll":k==="active"?"fActive":k==="due"?"fDue":"st_"+k)}<span class="c num">${cnt(k)}</span></button>`).join("");
 }
 $("#sChips").addEventListener("click",e=>{const b=e.target.closest("[data-s]");if(!b)return;sFilter=b.dataset.s;sChips();renderOrders()});
@@ -194,14 +196,14 @@ $("#cChips").addEventListener("click",e=>{const b=e.target.closest("[data-c]");i
 /* ================= navigation ================= */
 function go(v){view=v;document.querySelectorAll("[data-v]").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v||(["exp","prod"].includes(v)&&b.hasAttribute("data-more")&&false)));
  document.querySelector("#bnav [data-more]").setAttribute("aria-current",["exp","prod","rep","team","trash"].includes(v));
- if(!IS_OWNER&&["rep","exp","prod","team","trash"].includes(v))v=view="dash";["dash","rep","orders","cust","exp","prod","team","trash"].forEach(x=>$("#v-"+x).hidden=x!==v);if(v==="rep")requestAnimationFrame(drawTrend);
+ if(!IS_OWNER&&["rep","exp","prod","team","trash"].includes(v))v=view="dash";["dash","rep","orders","cust","exp","prod","team","trash"].forEach(x=>$("#v-"+x).hidden=x!==v);$("#gBar").hidden=["team","prod"].includes(v);if(v==="rep")requestAnimationFrame(drawTrend);
  try{history.replaceState(null,"","#"+v)}catch(e){}render();window.scrollTo({top:0})}
 document.addEventListener("click",e=>{const b=e.target.closest("[data-v]");if(b)go(b.dataset.v)});
 document.querySelector("#bnav [data-more]").onclick=()=>$("#dMore").showModal();
 document.querySelectorAll("[data-mv]").forEach(b=>b.onclick=()=>{$("#dMore").close();go(b.dataset.mv)});
 document.addEventListener("click",e=>{const g=e.target.closest("[data-goto]");if(!g)return;
  if(g.dataset.goto==="deliveries"){sFilter="active";sort="del-asc";$("#sort").value=sort}else if(g.dataset.goto==="due"){sFilter="due";sort="del-asc";$("#sort").value=sort}else if(g.dataset.goto==="late"){sFilter="active";sort="del-asc";$("#sort").value=sort}
- ranges.o.k="all";$("#oPeriod").value="all";$("#oRange").classList.remove("on");sChips();go("orders")});
+ G.k="all";gChips();sChips();go("orders")});
 
 /* ================= render ================= */
 const emptyBox=(a,b,btn)=>`<div class="empty"><svg width="74" height="56" viewBox="0 0 74 56" aria-hidden="true"><ellipse cx="37" cy="50" rx="28" ry="5" fill="var(--line)"/><path d="M14 30h46l-5 18H19z" fill="var(--org2)" stroke="var(--org)" stroke-width="1.5"/><path d="M17 30c0-10 9-18 20-18s20 8 20 18" fill="var(--card)" stroke="var(--navy)" stroke-width="1.5"/><circle cx="37" cy="9" r="4" fill="var(--org)"/></svg><b>${esc(a)}</b>${esc(b||"")}${btn?`<div style="margin-top:14px"><button class="btn pri" data-new>＋ ${esc(t("newOrder"))}</button></div>`:""}</div>`;
@@ -236,7 +238,8 @@ function renderDash(){
  const dl=[...dueL].sort((a,b)=>due(b)-due(a)).slice(0,6);
  $("#dueList").innerHTML=!loadedO?`<p class="sub">${t("loading")}</p>`:dl.length?dl.map(o=>miniRow(o,`<span class="oid">${esc(o.id)}</span> · ${t("remaining")}: <b class="neg">${esc(money(due(o)))}</b>`)).join(""):`<p class="sub">${t("noDue")}</p>`;
 
- {const[ma,mb]=rangeOf({k:"month"}),mo=orders.filter(o=>live(o)&&inR(o.date,[ma,mb])),mr=mo.reduce((s,o)=>s+(+o.price||0),0),mp=mo.reduce((s,o)=>s+profit(o),0);
+ $("#perT").textContent=perName();
+ {const[ma,mb]=rangeOf(G),mo=orders.filter(o=>live(o)&&inR(o.date,[ma,mb])),mr=mo.reduce((s,o)=>s+(+o.price||0),0),mp=mo.reduce((s,o)=>s+profit(o),0);
   $("#month").innerHTML=[[t("revenue"),money(mr)],[t("netProfit"),money(mp)],[t("orders"),nf().format(mo.length)]].map(([a,b])=>`<div><span>${esc(a)}</span><b class="num">${esc(b)}</b></div>`).join("")}
  const R=rangeOf(ranges.d),os=orders.filter(o=>live(o)&&inR(o.date,R)),es=expenses.filter(e=>inR(e.date,R));
  const rev=os.reduce((s,o)=>s+(+o.price||0),0),cost=os.reduce((s,o)=>s+(+o.cost||0),0),np=rev-cost,ex=es.reduce((s,e)=>s+(+e.amount||0),0);
@@ -312,7 +315,7 @@ function renderOrders(){
  if(!loadedO){el.innerHTML=`<p class="empty">${t("loading")}</p>`;return}
  if(!orders.length){el.innerHTML=emptyBox(t("noOrders"),t("noOrdersSub"),true);return}
  const l=filteredOrders();
- if(!l.length){el.innerHTML=emptyBox(t("noMatch"),t("noMatchSub"));return}
+ if(!l.length){el.innerHTML=G.k!=="all"&&!q&&sFilter==="all"?emptyBox(t("noInPeriod"),t("noInPeriodSub"))+allBtn():emptyBox(t("noMatch"),t("noMatchSub"))+allBtn();return}
  const rv=l.filter(live).reduce((s,o)=>s+(+o.price||0),0),pr=l.filter(live).reduce((s,o)=>s+profit(o),0),du=l.reduce((s,o)=>s+due(o),0);
  el.innerHTML=(isMob()?orderCards(l):orderTable(l))+`<div class="foot"><span>${t("shown")}: <b class="num">${l.length}</b></span><span>${t("sumRev")}: <b class="num">${esc(money(rv))}</b></span>${IS_OWNER?`<span>${t("sumPro")}: <b class="num">${esc(money(pr))}</b></span>`:""}<span>${t("sumDue")}: <b class="num">${esc(money(du))}</b></span>${isMob()?"":`<span style="margin-inline-start:auto">${t("kbd")}</span>`}</div>`;
 }
@@ -339,10 +342,11 @@ function renderCust(){
  if(!loadedO){el.innerHTML=`<p class="empty">${t("loading")}</p>`;return}
  let l=[...CUST.values()].filter(c=>c.count>0||c.orders.length);
  if(!l.length){el.innerHTML=emptyBox(t("noCust"),t("noCustSub"),true);return}
+ if(G.k!=="all"){const GR=rangeOf(G);l=l.filter(c=>c.orders.some(o=>live(o)&&inR(o.date,GR)));if(!l.length){el.innerHTML=emptyBox(t("noInPeriod"),t("noInPeriodSub"))+allBtn();return}}
  const qq=norm(cq),qd=digits(cq);
  l=l.filter(c=>(cFilter==="all"||(cFilter==="new"?c.count===1:cFilter==="ret"?c.count>=2:c.away!=null&&c.away>=awayDays))&&(!qq||norm(c.name).includes(qq)||norm(c.area).includes(qq)||norm(c.address).includes(qq)||(qd.length>=3&&digits(c.phone).includes(qd))));
  l.sort(csort==="spent"?(a,b)=>b.spent-a.spent:csort==="count"?(a,b)=>b.count-a.count:csort==="recent"?(a,b)=>(b.last||"").localeCompare(a.last||""):(a,b)=>(b.away??-1)-(a.away??-1));
- if(!l.length){el.innerHTML=emptyBox(t("noMatch"),t("noMatchSub"));return}
+ if(!l.length){el.innerHTML=emptyBox(t("noMatch"),t("noMatchSub"))+allBtn();return}
  const ago=c=>c.away==null?"":c.away===0?t("todayAgo"):t("daysAgo",{n:c.away});
  const wa=c=>{const lk=waLink(c.phone,t("msgBack",{n:(c.name||"").split(" ")[0],fav:c.fav||t("ourSweets")}));return lk?`<a class="ic w" href="${esc(lk)}" target="_blank" rel="noopener" data-wa aria-label="WhatsApp">${ICO.w}</a>`:""};
  if(isMob()){el.innerHTML=`<div class="ocards">${l.map(c=>`<div class="oc" data-cust="${esc(c.key)}"><div class="r1"><div><b>${esc(c.name)}</b><span class="small">${c.phone?`<span class="ph num" style="display:inline">${esc(c.phone)}</span>`:""}${c.area?" · "+esc(c.area):""}</span></div><span class="amt num">${esc(money(c.spent))}</span></div><div class="r3" style="margin-top:8px"><span class="b s-new">${c.count} ${t("ordersN")}</span><span class="meta">${t("lastO")}: ${esc(ago(c))}</span>${wa(c)}</div></div>`).join("")}</div>`;return}
@@ -377,7 +381,7 @@ function renderExp(){
  const R=rangeOf(ranges.e),l=expenses.filter(e=>inR(e.date,R)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
  const el=$("#eTable");
  if(!loadedE){el.innerHTML=`<p class="empty">${t("loading")}</p>`;return}
- if(!l.length){el.innerHTML=emptyBox(t("noExp"),t("expHint"));return}
+ if(!l.length){el.innerHTML=G.k!=="all"&&expenses.length?emptyBox(t("noInPeriod"),t("noInPeriodSub"))+allBtn():emptyBox(t("noExp"),t("expHint"));return}
  el.innerHTML=`<table><thead><tr><th>${t("expDesc")}</th><th class="r">${t("amount")}</th><th>${t("date")}</th><th></th></tr></thead><tbody>${l.map(e=>`<tr data-e="${esc(e.id)}" style="cursor:default"><td>${esc(e.desc)}</td><td class="r num">${esc(money(e.amount))}</td><td class="num">${esc(fdate(e.date))}</td><td class="r"><button class="ic del" data-ed aria-label="${t("delete")}">✕</button></td></tr>`).join("")}</tbody></table><div class="foot"><span>${t("expenses")}: <b class="num">${esc(money(l.reduce((a,e)=>a+(+e.amount||0),0)))}</b></span></div>`;
 }
 $("#eTable").addEventListener("click",ev=>{const b=ev.target.closest("[data-ed]");if(!b)return;const id=b.closest("tr").dataset.e,x=expenses.find(e=>e.id===id);if(!x)return;
@@ -534,7 +538,9 @@ function renderTrash(){const el=$("#trashList");
  if(!loadedO){el.innerHTML=`<p class="empty">${t("loading")}</p>`;return}
  if(!trash.length){el.innerHTML=`<div class="empty"><b>${esc(t("emptyTrash"))}</b></div>`;return}
  const ts=v=>v?new Date(v).toLocaleString(loc(),{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"";
- el.innerHTML=[...trash].sort((a,b)=>(b.deletedAt||"").localeCompare(a.deletedAt||"")).map(o=>`<div class="kv" style="padding:12px 0;border-bottom:1px solid var(--line);align-items:center;gap:12px;flex-wrap:wrap"><span style="min-width:0"><span class="oid">${esc(o.id)}</span> · <b>${esc(o.customer)}</b> · <span class="num">${esc(money(o.price))}</span><span class="small">${esc(itemsText(o))}</span><span class="small">${esc(t("deletedOn"))}: <bdi>${esc(ts(o.deletedAt))}</bdi>${o.deletedBy&&staffName(o.deletedBy)?` · ${esc(t("by"))} <bdi>${esc(staffName(o.deletedBy))}</bdi>`:""}</span></span><span style="display:flex;gap:6px"><button class="btn pri" data-restore="${esc(o.id)}">${t("restore")}</button><button class="btn ghost" style="color:var(--bad)" data-purge="${esc(o.id)}">${t("delForever")}</button></span></div>`).join("")}
+ const GR=rangeOf(G),tl=trash.filter(o=>G.k==="all"||inR(o.deletedAt?ymd(new Date(o.deletedAt)):o.date,GR));
+ if(!tl.length){el.innerHTML=`<div class="empty"><b>${esc(t("noInPeriod"))}</b></div>`+allBtn();return}
+ el.innerHTML=[...tl].sort((a,b)=>(b.deletedAt||"").localeCompare(a.deletedAt||"")).map(o=>`<div class="kv" style="padding:12px 0;border-bottom:1px solid var(--line);align-items:center;gap:12px;flex-wrap:wrap"><span style="min-width:0"><span class="oid">${esc(o.id)}</span> · <b>${esc(o.customer)}</b> · <span class="num">${esc(money(o.price))}</span><span class="small">${esc(itemsText(o))}</span><span class="small">${esc(t("deletedOn"))}: <bdi>${esc(ts(o.deletedAt))}</bdi>${o.deletedBy&&staffName(o.deletedBy)?` · ${esc(t("by"))} <bdi>${esc(staffName(o.deletedBy))}</bdi>`:""}</span></span><span style="display:flex;gap:6px"><button class="btn pri" data-restore="${esc(o.id)}">${t("restore")}</button><button class="btn ghost" style="color:var(--bad)" data-purge="${esc(o.id)}">${t("delForever")}</button></span></div>`).join("")}
 document.addEventListener("click",async e=>{const r=e.target.closest("[data-restore]"),p=e.target.closest("[data-purge]");if((!r&&!p)||!IS_OWNER)return;
  if(r){r.disabled=true;if(await setTrashed(r.dataset.restore,false)){toast(t("restored",{id:r.dataset.restore}));render()}else r.disabled=false;return}
  const id=p.dataset.purge;confirmBox(t("delForeverQ",{id}),async()=>{if(await dbDo(sb.from("orders").delete().eq("id",id))){dropOrder(id);toast(t("deleted"));render()}},t("delForever"))});
