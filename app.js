@@ -25,7 +25,7 @@ revenue:["الإيرادات","Revenue"],orders:["عدد الطلبات","Orders
 trend:["الإيرادات وصافي الربح","Revenue and net profit"],where:["أين تذهب الإيرادات","Where revenue goes"],whereSub:["تكلفة المنتجات والمصروفات وما يتبقى لك","Product costs, expenses and what you keep"],top:["الأكثر مبيعًا","Best sellers"],
 upcoming:["التسليمات القادمة","Upcoming deliveries"],dueT:["فلوس لسه ما اتحصلتش","Money still to collect"],seeAll:["عرض الكل","See all"],
 agToday:["تسليمات النهاردة","Deliveries today"],agTom:["تسليمات بكرة","Deliveries tomorrow"],agLate:["متأخرة","Overdue"],agDue:["متبقي تحصيله","To collect"],agOrders:["طلب","orders"],
-late:["متأخر","Overdue"],tomorrow:["بكرة","Tomorrow"],todayW:["النهاردة","Today"],noUp:["مفيش تسليمات قريبة","No upcoming deliveries"],noDue:["كل الفلوس اتحصلت","Everything is collected"],
+late:["متأخر","Overdue"],tomorrow:["بكرة","Tomorrow"],yesterday:["امبارح","Yesterday"],eDates:["تاريخ التسليم لازم يكون في يوم الطلب أو بعده","The delivery date must be on or after the order date"],todayW:["النهاردة","Today"],noUp:["مفيش تسليمات قريبة","No upcoming deliveries"],noDue:["كل الفلوس اتحصلت","Everything is collected"],
 custAn:["تحليل العملاء","Customer insights"],newRet:["جدد ومتكررين","New vs returning"],newRetSub:["في الفترة المختارة","In the selected period"],topCust:["أكثر العملاء شراءً","Top customers"],bySrc:["العملاء جايين منين","Where customers come from"],bySrcSub:["الإيرادات حسب مصدر الطلب","Revenue by order source"],byArea:["الطلبات حسب المنطقة","Orders by area"],
 newC:["عملاء جدد","New customers"],retC:["عملاء متكررين","Returning customers"],ofRevShort:["من الإيرادات","of revenue"],noArea:["بدون منطقة","No area"],
 searchPh:["ابحث بالاسم أو التليفون أو رقم الطلب","Search by name, phone or order ID"],cSearchPh:["ابحث بالاسم أو التليفون أو المنطقة","Search by name, phone or area"],
@@ -161,7 +161,7 @@ function applyLang(){
  $("#fMethod").innerHTML=METHODS.map(m=>`<option value="${m}">${t("pm_"+m)}</option>`).join("");
  $("#fSrc").innerHTML=`<option value="">${t("src_none")}</option>`+SOURCES.map(s=>`<option value="${s}">${t("src_"+s)}</option>`).join("");
 
- paySeg();statSeg();delSeg();renderAuthTexts();["d","e"].forEach(chips);$("#oPeriod").innerHTML=["all","today","week","month","custom"].map(k=>`<option value="${k}">${t(k)}</option>`).join("");$("#oPeriod").value=ranges.o.k;sChips();cChips();quick();calcTotals();setSync();render();
+ paySeg();statSeg();dateSeg();delSeg();renderAuthTexts();["d","e"].forEach(chips);$("#oPeriod").innerHTML=["all","today","week","month","custom"].map(k=>`<option value="${k}">${t(k)}</option>`).join("");$("#oPeriod").value=ranges.o.k;sChips();cChips();quick();calcTotals();setSync();render();
 }
 document.addEventListener("click",e=>{if(!e.target.closest("[data-lang]"))return;lang=lang==="ar"?"en":"ar";try{localStorage.setItem("crm-lang",lang)}catch(x){}$("#dMore").close?.();applyLang()});
 
@@ -446,6 +446,13 @@ function delSeg(){const v=$("#fDel").value,td=today();
  $("#fDelTxt").textContent=v?pd(v).toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"}):""}
 $("#fDelQuick").addEventListener("click",e=>{const b=e.target.closest("[data-dd]");if(!b)return;$("#fDel").value=b.dataset.dd;delSeg()});
 $("#fDel").addEventListener("change",delSeg);$("#fDel").addEventListener("input",delSeg);
+let odPrev="";
+function dateSeg(){const v=$("#fDate").value,td=today();odPrev=v;
+ $("#fDateQuick").innerHTML=[["todayW",td],["yesterday",addD(td,-1)]].map(([k,d])=>`<button type="button" data-od="${d}" aria-pressed="${v===d}">${esc(t(k))}</button>`).join("");
+ $("#fDateTxt").textContent=v?pd(v).toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"}):"";$("#fDel").min=v||""}
+function setODate(v){const prev=odPrev;$("#fDate").value=v;if(v&&(!$("#fDel").value||$("#fDel").value<v||$("#fDel").value===prev&&prev))$("#fDel").value=v;dateSeg();delSeg()}
+$("#fDateQuick").addEventListener("click",e=>{const b=e.target.closest("[data-od]");if(b)setODate(b.dataset.od)});
+$("#fDate").addEventListener("change",()=>setODate($("#fDate").value));
 function paySeg(){$("#fPay").innerHTML=PAY.map(p=>`<button type="button" data-p="${p}" aria-pressed="${payState===p}">${t("pay_"+p)}</button>`).join("");$("#paidRow").hidden=payState==="unpaid";$("#fPaid").closest("label").hidden=payState!=="deposit"}
 $("#fPay").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;payState=b.dataset.p;paySeg();calcTotals();if(payState==="deposit")$("#fPaid").focus()});
 function custHint(){const n=norm($("#fName").value),d=digits($("#fPhone").value);let c=null;
@@ -461,7 +468,7 @@ function openOrder(o,c){
  v("#fName",o?.customer);v("#fPhone",o?.phone);v("#fAddr",o?.address);v("#fArea",o?.area);v("#fSrc",o?.source||"");
  v("#fSub",o?(o.subtotal??o.price):"");v("#fCost",o?o.cost:"");v("#fDisc",o?.discount||"");v("#fFee",o?.deliveryFee||"");
  v("#fDate",o?.date||today());v("#fDel",o?ddate(o):today());v("#fStatus",o?ost(o):"new");v("#fNotes",o?.notes);v("#fPaid",o?.paid||"");v("#fMethod",o?.method||"cash");
- payState=o?opay(o):"unpaid";paySeg();statSeg();delSeg();
+ payState=o?opay(o):"unpaid";paySeg();statSeg();dateSeg();delSeg();
  const box=$("#fItems");box.innerHTML="";(o?.items?.length?o.items:[{name:"",qty:1}]).forEach(i=>box.append(itemRow(i.name,i.qty,i.unit)));
  $("#fErr").textContent="";dO.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
  $("#fMore").open=!!(o&&(o.discount||o.deliveryFee||o.notes||o.area));
@@ -482,7 +489,8 @@ $("#orderForm").addEventListener("submit",async ev=>{ev.preventDefault();
  $("#fName").setAttribute("aria-invalid",!name);$("#fAddr").setAttribute("aria-invalid",!addr);$("#fPhone").setAttribute("aria-invalid",phoneBad);rows[0]?.querySelector(".pn").setAttribute("aria-invalid",!items.length);
  $("#fSub").setAttribute("aria-invalid",!(sub>0));$("#fCost").setAttribute("aria-invalid",IS_OWNER&&($("#fCost").value===""||cost<0));$("#fPaid").setAttribute("aria-invalid",paidBad);
  if(numBad&&!reqBad)$("#fMore").open=true;
- if(reqBad||phoneBad||qtyBad||numBad||paidBad){$("#fErr").textContent=reqBad?t("eReq"):phoneBad?t("ePhone"):qtyBad?t(halfBad?"eHalf":"eQty"):numBad?t("eNum"):t("ePaid");$("#fErr").scrollIntoView({block:"nearest"});return}
+ const dateBad=!!($("#fDel").value&&$("#fDate").value&&$("#fDel").value<$("#fDate").value);
+ if(reqBad||phoneBad||qtyBad||numBad||paidBad||dateBad){$("#fErr").textContent=reqBad?t("eReq"):phoneBad?t("ePhone"):qtyBad?t(halfBad?"eHalf":"eQty"):numBad?t("eNum"):paidBad?t("ePaid"):t("eDates");$("#fErr").scrollIntoView({block:"nearest"});return}
  $("#fSave").disabled=true;
  const now=new Date().toISOString();
  const body={customer:name,phone,address:addr,area:$("#fArea").value.trim(),source:$("#fSrc").value,items,subtotal:r2(sub),discount:r2(disc),deliveryFee:r2(fee),price:total,cost:r2(cost),profit:r2(total-cost),
