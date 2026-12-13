@@ -743,4 +743,22 @@ else{
  authTab("in");
  sb.auth.onAuthStateChange((ev)=>{if(["SIGNED_IN","SIGNED_OUT","INITIAL_SESSION","USER_UPDATED"].includes(ev))setTimeout(enter,0)});
 }
+
+/* ================= auto-update =================
+   GitHub Pages lets browsers keep old files for up to 10 minutes.
+   When a newer app.js is online, refresh the cached files and reload once
+   (never while a popup is open, so nothing being typed is lost). */
+const BUILD="2026-12-13.1";
+async function checkUpdate(){
+ if(document.querySelector("dialog[open]"))return;
+ try{
+  const s=await (await fetch("app.js?check="+Date.now(),{cache:"no-store"})).text(),m=s.match(/const BUILD="([^"]+)"/);
+  if(!m||m[1]===BUILD)return;
+  const k="crm-upd-"+m[1];if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1");
+  await Promise.all(["./","index.html","app.js","config.js"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})));
+  if(!document.querySelector("dialog[open]"))location.reload();
+ }catch(e){}
+}
+setTimeout(checkUpdate,3000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkUpdate()});
 }
