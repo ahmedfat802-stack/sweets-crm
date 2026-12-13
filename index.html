@@ -107,6 +107,9 @@ main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px)
 .chip[aria-pressed=true]{background:var(--pri50);color:var(--pri);border-color:transparent;font-weight:500}
 
 .chip .c{opacity:.65;margin-inline-start:4px}
+.gbar{position:sticky;top:var(--topH,0px);z-index:15;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 0;margin:-6px 0 12px;border-bottom:1px solid var(--line)}
+.gbar .chips{flex:0 1 auto}.gtxt{font-size:13px;color:var(--mut);white-space:nowrap}.gtxt:empty{display:none}
+.gall{text-align:center;margin:-4px 0 14px}
 .range{display:none;gap:6px;align-items:center;flex-wrap:wrap;width:100%}.range.on{display:flex}
 .range input{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 10px;min-height:42px;font-size:16px;flex:1}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px}
@@ -151,6 +154,12 @@ main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px)
 </style>
 <main>
  <div class="note" id="dbNote" hidden></div>
+ <!-- One date filter for every screen -->
+ <div class="gbar" id="gBar">
+  <div class="chips" id="gChips" role="group" aria-label="date"></div>
+  <span class="gtxt num" id="gTxt"></span>
+  <div class="range" id="gRange"><input type="date" id="gFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="gTo" aria-label="to"></div>
+ </div>
 
  <!-- DASHBOARD -->
  <section id="v-dash">
@@ -167,7 +176,7 @@ main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px)
    </div>
   </div>
   <div class="card panel own">
-   <div class="sec-t"><h2 data-i="thisMonth">الشهر ده</h2><button class="link" data-v="rep" data-i="fullRep">التقارير الكاملة</button></div>
+   <div class="sec-t"><h2 id="perT">الشهر ده</h2><button class="link" data-v="rep" data-i="fullRep">التقارير الكاملة</button></div>
    <div class="month" id="month"></div>
   </div>
  </section>
@@ -176,8 +185,6 @@ main{max-width:1280px;width:100%;margin:0 auto;padding:24px clamp(14px,3vw,36px)
  <section id="v-rep" hidden>
   <div class="head">
    <h1 data-i="tRep">التقارير</h1>
-   <div class="chips" id="dChips"></div>
-   <div class="range" id="dRange"><input type="date" id="dFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="dTo" aria-label="to"></div>
   </div>
   <div class="kpis" id="kpis"></div>
   <div class="card stats4" id="kpis2"></div>
@@ -250,9 +257,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
  <section id="v-orders" hidden>
   <div class="head"><h1 data-i="tOrders">الطلبات</h1><button class="btn ghost own" data-export="orders">⬇ <span data-i="export">تصدير Excel</span></button></div>
   <div class="tools"><div class="search"><input id="q" type="search" data-ph="searchPh" placeholder="ابحث بالاسم أو التليفون أو رقم الطلب"></div>
-   <select id="oPeriod" aria-label="period"></select><select id="sort" aria-label="sort"></select></div>
+   <select id="sort" aria-label="sort"></select></div>
   <div class="chips" id="sChips" style="margin-bottom:8px"></div>
-    <div class="range" id="oRange" style="margin-bottom:8px"><input type="date" id="oFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="oTo" aria-label="to"></div>
   <div id="oList" style="margin-top:6px"></div>
  </section>
 
@@ -277,8 +283,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
 </style>
  <!-- EXPENSES -->
  <section id="v-exp" hidden>
-  <div class="head"><h1 data-i="tExp">المصروفات</h1><div class="chips" id="eChips"></div>
-   <div class="range" id="eRange"><input type="date" id="eFrom" aria-label="from"><span data-i="to">إلى</span><input type="date" id="eTo" aria-label="to"></div></div>
+  <div class="head"><h1 data-i="tExp">المصروفات</h1></div>
   <div class="grid2" style="grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)">
    <form class="card panel" id="expForm" novalidate>
     <h2 data-i="addExp">إضافة مصروف</h2>
