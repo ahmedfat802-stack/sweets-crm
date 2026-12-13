@@ -3,7 +3,7 @@
 {
 /* ================= i18n ================= */
 const L={
-app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],xTitle:["عايز تصدّر إيه؟","What do you want to export?"],xCust:["العملاء بس","Customers only"],xOrd:["الطلبات بس","Orders only"],xBoth:["الطلبات والعملاء","Orders and customers"],xBothSub:["ملف واحد فيه شيتين","One file with two sheets"],xCustUnit:["عميل","customers"],xFiltered:["حسب الفلتر الحالي","as currently filtered"],ddPick:["تاريخ التسليم","Delivery date"],afterTom:["بعد بكرة","In 2 days"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
+app:["دفتر الطلبات","Order Book"],sub:["حلويات وسابليه","Desserts & sablés"],tDash:["الرئيسية","Home"],tTeam:["فريق العمل","Team"],tTrash:["سلة المحذوفات","Trash"],kgU:["كيلو","1 kg"],halfKg:["نص كيلو","½ kg"],halfNote:["نص الكيلو = نص سعر الكيلو + 25 ج.م","Half kilo = half the kilo price + 25 EGP"],eHalf:["نص الكيلو بيتحسب بالعدد: اكتب 1 أو 2 أو 3…","Half kilos are counted in boxes: enter 1, 2, 3…"],xTitle:["عايز تصدّر إيه؟","What do you want to export?"],xCust:["العملاء بس","Customers only"],xOrd:["الطلبات بس","Orders only"],xBoth:["الطلبات والعملاء","Orders and customers"],xBothSub:["ملف واحد فيه شيتين","One file with two sheets"],xCustUnit:["عميل","customers"],xFiltered:["حسب الفلتر الحالي","as currently filtered"],ddPick:["تاريخ التسليم","Delivery date"],afterTom:["بعد بكرة","In 2 days"],trashHint:["الطلبات المحذوفة بتفضل هنا لحد ما تمسحها نهائي. ما بتتحسبش في الإيرادات ولا التقارير.","Deleted orders stay here until you delete them for good. They don't count in revenue or reports."],
 emptyTrash:["السلة فاضية","Trash is empty"],restore:["استرجاع","Restore"],delForever:["حذف نهائي","Delete for good"],deletedOn:["اتحذف","Deleted"],
 delOrderSoft:["الطلب {id} للعميل {n} هيتنقل لسلة المحذوفات، وتقدر ترجّعه في أي وقت.","Order {id} for {n} will move to the trash. You can restore it any time."],
 delForeverQ:["الطلب {id} هيتمسح نهائي ومش هيترجع تاني.","Order {id} will be deleted for good and can't be restored."],
@@ -93,7 +93,14 @@ const paidAmt=o=>opay(o)==="paid"?(+o.price||0):opay(o)==="deposit"?Math.min(+o.
 const due=o=>live(o)?Math.max(0,(+o.price||0)-paidAmt(o)):0;
 const profit=o=>(+o.price||0)-(+o.cost||0);
 const ddate=o=>o.deliveryDate||o.date||"";
-const itemsText=o=>(o.items||[]).map(i=>`${i.name} ×${nf().format(i.qty)}`).join(lang==="ar"?"، ":", ");
+/* Half-kilo boxes: qty counts boxes; price = half the kilo price + HALF_FEE; cost = half the kilo cost. */
+const HALF_FEE=25;
+const isHalf=i=>i&&i.unit==="half";
+const kgOf=i=>(+i.qty||0)*(isHalf(i)?0.5:1);
+const unitPriceOf=(c,half)=>half?r2(c.price/2+HALF_FEE):+c.price;
+const unitCostOf=(c,half)=>half?r2(c.cost/2):+c.cost;
+const qtyLabel=i=>isHalf(i)?`${nf().format(i.qty)} × ${t("halfKg")}`:`${nf().format(i.qty)} ${t("kg")}`;
+const itemsText=o=>(o.items||[]).map(i=>isHalf(i)?`${i.name} ×${nf().format(i.qty)} (${t("halfKg")})`:`${i.name} ×${nf().format(i.qty)}`).join(lang==="ar"?"، ":", ");
 const isMob=()=>matchMedia("(max-width:760px)").matches;
 const ICO={v:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',e:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',d:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',w:'<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>'};
 
@@ -123,7 +130,7 @@ function buildCustomers(){
   const d=digits(o.phone),k=d.length>=7?"p"+d:(byName.get(norm(o.customer))||"n"+hash(norm(o.customer)));o._k=k;
   let c=m.get(k);if(!c){c={key:k,orders:[],count:0,spent:0,profit:0,first:"",last:"",prods:new Map()};m.set(k,c)}
   c.orders.push(o);c.name=o.customer;if(o.phone)c.phone=o.phone;if(o.address)c.address=o.address;if(o.area)c.area=o.area;if(o.source)c.src=o.source;
-  if(live(o)){c.count++;c.spent+=+o.price||0;c.profit+=profit(o);if(!c.first)c.first=o.date;c.last=o.date;(o.items||[]).forEach(i=>c.prods.set(i.name,(c.prods.get(i.name)||0)+(+i.qty||0)))}
+  if(live(o)){c.count++;c.spent+=+o.price||0;c.profit+=profit(o);if(!c.first)c.first=o.date;c.last=o.date;(o.items||[]).forEach(i=>c.prods.set(i.name,(c.prods.get(i.name)||0)+kgOf(i)))}
  });
  m.forEach(c=>{const doc=custDocs[c.key]||{};c.notes=doc.notes||"";c.source=doc.source||c.src||"";c.fav=[...c.prods].sort((a,b)=>b[1]-a[1])[0]?.[0]||"";c.away=c.last?dayDiff(c.last,today()):null});
  CUST=m;
@@ -135,7 +142,7 @@ function waNum(p){let d=digits(p);if(!d)return"";if(d.startsWith("00"))d=d.slice
 const waLink=(phone,msg)=>{const n=waNum(phone);return n?`https://wa.me/${n}?text=${encodeURIComponent(msg)}`:""};
 function waMsg(kind,o){
  const n=(o.customer||"").split(" ")[0],dueV=due(o),dueTxt=dueV>0?t("msgDue",{v:money(dueV)}):"";
- if(kind==="confirm"){const items=(o.items||[]).map(i=>`- ${i.name} × ${nf().format(i.qty)} ${t("kg")}`).join("\n");const dep=opay(o)==="deposit"?t("msgDep",{p:money(paidAmt(o)),r:money(dueV)}):"";return t("msgConfirm",{n,id:o.id,items,total:money(o.price),dep,d:fdate(ddate(o))})}
+ if(kind==="confirm"){const items=(o.items||[]).map(i=>`- ${i.name}: ${qtyLabel(i)}`).join("\n");const dep=opay(o)==="deposit"?t("msgDep",{p:money(paidAmt(o)),r:money(dueV)}):"";return t("msgConfirm",{n,id:o.id,items,total:money(o.price),dep,d:fdate(ddate(o))})}
  if(kind==="ready")return t("msgReady",{n,id:o.id,due:dueTxt});
  if(kind==="out")return t("msgOut",{n,id:o.id,due:dueTxt});
  if(kind==="remind")return t("msgRemind",{n,id:o.id,due:money(dueV)});
@@ -247,7 +254,7 @@ function renderDash(){
  trendData=[...map].map(([k,v])=>({k,monthly,...v}));drawTrend();
  const tot=Math.max(rev,cost+ex,1),seg=[[cost,"var(--navy)",t("costs")],[ex,"#9aa2bb",t("expenses")],[Math.max(after,0),"var(--good)",`${t("netProfit")} ${t("afterExp")}`]];
  $("#split").innerHTML=rev||ex?`<div class="split">${seg.map(([v,c])=>`<i style="width:${v/tot*100}%;background:${c}"></i>`).join("")}</div>${seg.map(([v,c,l])=>`<div class="kv"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c};margin-inline-end:6px"></i>${esc(l)}</span><b class="num">${esc(money(v))}</b></div>`).join("")}`:`<p class="sub">${t("noData")}</p>`;
- const pm=new Map();os.forEach(o=>(o.items||[]).forEach(i=>{const n=String(i.name||"").trim();if(n)pm.set(n,(pm.get(n)||0)+(+i.qty||0))}));
+ const pm=new Map();os.forEach(o=>(o.items||[]).forEach(i=>{const n=String(i.name||"").trim();if(n)pm.set(n,(pm.get(n)||0)+kgOf(i))}));
  $("#topProds").innerHTML=bars([...pm].sort((x,y)=>y[1]-x[1]).slice(0,6),v=>nf().format(r2(v))+" "+t("kg"));
  // customer analytics
  const cs=new Map();os.forEach(o=>{const c=custOf(o);if(!c)return;let e=cs.get(c.key);if(!e){e={c,rev:0,n:0};cs.set(c.key,e)}e.rev+=+o.price||0;e.n++});
@@ -408,21 +415,23 @@ const dO=$("#dOrder");
 const cat=n=>catalog.find(c=>c.name===String(n||"").trim());
 const OTHER="__other";
 const prodOpts=sel=>`<option value="">${esc(t("pickProd"))}</option>${catalog.map(c=>`<option value="${esc(c.name)}" ${c.name===sel?"selected":""}>${esc(c.name)}</option>`).join("")}<option value="${OTHER}" ${sel===OTHER?"selected":""}>${esc(t("otherProd"))}</option>`;
-function itemRow(n="",qn=1){const d=document.createElement("div");d.className="it";
+function itemRow(n="",qn=1,unit){const d=document.createElement("div");d.className="it";d.dataset.u=unit==="half"?"half":"kg";
  const known=!n||!!cat(n);
- d.innerHTML=`<select class="ps" aria-label="${esc(t("products"))}">${prodOpts(known?n:OTHER)}</select><input class="pq num" type="number" inputmode="decimal" min="0.05" step="0.25" value="${esc(qn)}" aria-label="${esc(t("qty"))}"><button type="button" class="ic del" aria-label="remove">✕</button><input class="pn" autocomplete="off" placeholder="${esc(t("prodPh"))}" value="${esc(n)}" ${known?"hidden":""}><span class="lt num"></span>`;
- const ps=d.querySelector(".ps"),pn=d.querySelector(".pn");
- ps.onchange=()=>{if(ps.value===OTHER){pn.hidden=false;pn.value="";pn.focus()}else{pn.hidden=true;pn.value=ps.value;if(ps.value)d.querySelector(".pq").select?.()}calcTotals()};
- d.querySelector("button").onclick=()=>{if($("#fItems").children.length>1)d.remove();else{ps.value="";pn.value="";pn.hidden=true;d.querySelector(".pq").value=1}calcTotals()};
- pn.addEventListener("input",calcTotals);d.querySelector(".pq").addEventListener("input",calcTotals);
- return d}
+ d.innerHTML=`<select class="ps" aria-label="${esc(t("products"))}">${prodOpts(known?n:OTHER)}</select><input class="pq num" type="number" inputmode="decimal" min="0.05" step="0.25" value="${esc(qn)}" aria-label="${esc(t("qty"))}"><button type="button" class="ic del" aria-label="remove">✕</button><input class="pn" autocomplete="off" placeholder="${esc(t("prodPh"))}" value="${esc(n)}" ${known?"hidden":""}><div class="usz" title="${esc(t("halfNote"))}"><button type="button" data-u="kg">${esc(t("kgU"))}</button><button type="button" data-u="half">${esc(t("halfKg"))}</button><span class="lt num"></span></div>`;
+ const ps=d.querySelector(".ps"),pn=d.querySelector(".pn"),pq=d.querySelector(".pq");
+ const sizeUI=()=>{const h=d.dataset.u==="half";d.querySelectorAll("[data-u]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.u===d.dataset.u));pq.step=h?"1":"0.25";pq.min=h?"1":"0.05";pq.setAttribute("aria-label",h?t("halfKg"):t("qty"))};
+ d.querySelector(".usz").addEventListener("click",e=>{const b=e.target.closest("[data-u]");if(!b)return;if(b.dataset.u==="half"&&d.dataset.u!=="half")pq.value=Math.max(1,Math.round(+pq.value||1));d.dataset.u=b.dataset.u;sizeUI();calcTotals()});
+ ps.onchange=()=>{if(ps.value===OTHER){pn.hidden=false;pn.value="";pn.focus()}else{pn.hidden=true;pn.value=ps.value;if(ps.value)pq.select?.()}calcTotals()};
+ d.querySelector("button").onclick=()=>{if($("#fItems").children.length>1)d.remove();else{ps.value="";pn.value="";pn.hidden=true;pq.value=1;d.dataset.u="kg";sizeUI()}calcTotals()};
+ pn.addEventListener("input",calcTotals);pq.addEventListener("input",calcTotals);
+ sizeUI();return d}
 $("#addItem").onclick=()=>{const r=itemRow();$("#fItems").append(r);r.querySelector(".ps").focus()};
 function quick(){$("#quick").hidden=true;document.querySelectorAll("#fItems .ps").forEach(ps=>{const v=ps.value;ps.innerHTML=prodOpts(v)})}
 const num=id=>{const v=toLat($(id).value).trim();return v===""?0:Number(v)};
 function calcTotals(){let P=0,C=0,all=true,any=false;
  document.querySelectorAll("#fItems .it").forEach(r=>{const n=r.querySelector(".pn").value.trim(),q=+r.querySelector(".pq").value||0,c=cat(n),lt=r.querySelector(".lt");
   if(!n){lt.textContent="";return}any=true;
-  if(c){P+=c.price*q;C+=c.cost*q;lt.textContent=IS_OWNER?`${money(c.price*q)} · ${t("costS")} ${nf().format(r2(c.cost*q))}`:money(c.price*q)}else{all=false;lt.textContent=t("unknownP")}});
+  if(c){const h=r.dataset.u==="half",up=unitPriceOf(c,h),uc=unitCostOf(c,h);P+=up*q;C+=uc*q;const base=h?`${nf().format(q)} × ${money(up)} = ${money(up*q)}`:money(up*q);lt.textContent=IS_OWNER?`${base} · ${t("costS")} ${nf().format(r2(uc*q))}`:base}else{all=false;lt.textContent=t("unknownP")}});
  if(autoS&&any&&all)$("#fSub").value=r2(P);if(autoC&&any&&all)$("#fCost").value=r2(C);
  const total=num("#fSub")-num("#fDisc")+num("#fFee"),pr=total-num("#fCost");
  $("#fTotal").textContent=any||$("#fSub").value?money(total):"—";
@@ -453,7 +462,7 @@ function openOrder(o,c){
  v("#fSub",o?(o.subtotal??o.price):"");v("#fCost",o?o.cost:"");v("#fDisc",o?.discount||"");v("#fFee",o?.deliveryFee||"");
  v("#fDate",o?.date||today());v("#fDel",o?ddate(o):today());v("#fStatus",o?ost(o):"new");v("#fNotes",o?.notes);v("#fPaid",o?.paid||"");v("#fMethod",o?.method||"cash");
  payState=o?opay(o):"unpaid";paySeg();statSeg();delSeg();
- const box=$("#fItems");box.innerHTML="";(o?.items?.length?o.items:[{name:"",qty:1}]).forEach(i=>box.append(itemRow(i.name,i.qty)));
+ const box=$("#fItems");box.innerHTML="";(o?.items?.length?o.items:[{name:"",qty:1}]).forEach(i=>box.append(itemRow(i.name,i.qty,i.unit)));
  $("#fErr").textContent="";dO.querySelectorAll("[aria-invalid]").forEach(e=>e.removeAttribute("aria-invalid"));
  $("#fMore").open=!!(o&&(o.discount||o.deliveryFee||o.notes||o.area));
  autoS=autoC=!o;quick();fillFromCust(c);custHint();calcTotals();
@@ -465,15 +474,15 @@ document.addEventListener("keydown",e=>{if((e.key==="n"||e.key==="N"||e.key==="�
 const clean=o=>{const{id,_k,...r}=o;return r};
 $("#orderForm").addEventListener("submit",async ev=>{ev.preventDefault();
  const name=$("#fName").value.trim(),addr=$("#fAddr").value.trim(),phone=toLat($("#fPhone").value).replace(/[\s\-()]/g,""),phoneBad=phone!==""&&!/^\+?\d{7,15}$/.test(phone);
- const rows=[...document.querySelectorAll("#fItems .it")];let qtyBad=false;
- const items=rows.map(r=>{const n=r.querySelector(".pn").value.trim(),qv=toLat(r.querySelector(".pq").value),qn=Number(qv);const bad=n&&!(qv!==""&&isFinite(qn)&&qn>0);r.querySelector(".pq").setAttribute("aria-invalid",!!bad);if(bad)qtyBad=true;const c=cat(n),it={name:n,qty:Math.round(qn*1000)/1000};if(c){it.unitPrice=c.price;it.unitCost=c.cost}return it}).filter(i=>i.name);
+ const rows=[...document.querySelectorAll("#fItems .it")];let qtyBad=false,halfBad=false;
+ const items=rows.map(r=>{const n=r.querySelector(".pn").value.trim(),qv=toLat(r.querySelector(".pq").value),qn=Number(qv);const h=r.dataset.u==="half";if(n&&h&&isFinite(qn)&&qn>0&&!Number.isInteger(qn))halfBad=true;const bad=n&&!(qv!==""&&isFinite(qn)&&qn>0&&(!h||Number.isInteger(qn)));r.querySelector(".pq").setAttribute("aria-invalid",!!bad);if(bad)qtyBad=true;const c=cat(n),it={name:n,qty:Math.round(qn*1000)/1000};if(h)it.unit="half";if(c){it.unitPrice=unitPriceOf(c,h);it.unitCost=unitCostOf(c,h)}return it}).filter(i=>i.name);
  const sub=num("#fSub"),disc=num("#fDisc"),fee=num("#fFee"),cost=IS_OWNER?num("#fCost"):0,total=r2(sub-disc+fee),paid=num("#fPaid");
  const reqBad=!name||!addr||!items.length,numBad=![sub,disc,fee,cost].every(isFinite)||!(sub>0)||disc<0||fee<0||cost<0||disc>=sub||!(total>0)||(IS_OWNER&&$("#fCost").value==="");
  const paidBad=payState==="deposit"&&!(isFinite(paid)&&paid>0&&paid<total);
  $("#fName").setAttribute("aria-invalid",!name);$("#fAddr").setAttribute("aria-invalid",!addr);$("#fPhone").setAttribute("aria-invalid",phoneBad);rows[0]?.querySelector(".pn").setAttribute("aria-invalid",!items.length);
  $("#fSub").setAttribute("aria-invalid",!(sub>0));$("#fCost").setAttribute("aria-invalid",IS_OWNER&&($("#fCost").value===""||cost<0));$("#fPaid").setAttribute("aria-invalid",paidBad);
  if(numBad&&!reqBad)$("#fMore").open=true;
- if(reqBad||phoneBad||qtyBad||numBad||paidBad){$("#fErr").textContent=reqBad?t("eReq"):phoneBad?t("ePhone"):qtyBad?t("eQty"):numBad?t("eNum"):t("ePaid");$("#fErr").scrollIntoView({block:"nearest"});return}
+ if(reqBad||phoneBad||qtyBad||numBad||paidBad){$("#fErr").textContent=reqBad?t("eReq"):phoneBad?t("ePhone"):qtyBad?t(halfBad?"eHalf":"eQty"):numBad?t("eNum"):t("ePaid");$("#fErr").scrollIntoView({block:"nearest"});return}
  $("#fSave").disabled=true;
  const now=new Date().toISOString();
  const body={customer:name,phone,address:addr,area:$("#fArea").value.trim(),source:$("#fSrc").value,items,subtotal:r2(sub),discount:r2(disc),deliveryFee:r2(fee),price:total,cost:r2(cost),profit:r2(total-cost),
@@ -496,7 +505,7 @@ async function openView(o){viewing=o;$("#vTitle").textContent=o.id;const p=profi
  <dl class="dl"><dt>${t("custS")}</dt><dd><button class="link" style="padding:0;min-height:0" data-cust="${esc(o._k||"")}">${esc(o.customer)}</button>${c&&c.count>1?` <span class="small" style="display:inline">· ${c.count} ${t("ordersN")}</span>`:""}</dd>
  ${o.phone?`<dt>${t("phone")}</dt><dd><span class="num" dir="ltr">${esc(o.phone)}</span> · <a href="tel:${esc(digits(o.phone))}" style="color:var(--org)">${t("call")}</a></dd>`:""}
  <dt>${t("addr")}</dt><dd>${esc([o.area,o.address].filter(Boolean).join(" · "))}</dd><dt>${t("odate")}</dt><dd>${esc(fdate(o.date))}</dd><dt>${t("ddate")}</dt><dd>${esc(fdate(ddate(o)))}</dd>${o.source?`<dt>${t("source")}</dt><dd>${esc(t("src_"+o.source))}</dd>`:""}${o.notes?`<dt>${t("notes")}</dt><dd>${esc(o.notes)}</dd>`:""}</dl>
- <table class="lines"><thead><tr><th>${t("products")}</th><th class="r">${t("qty")}</th><th class="r">${t("total")}</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr style="cursor:default"><td>${esc(i.name)}</td><td class="r num">${esc(nf().format(i.qty))}</td><td class="r num">${i.unitPrice!=null?esc(money(i.unitPrice*i.qty)):""}</td></tr>`).join("")}</tbody></table>
+ <table class="lines"><thead><tr><th>${t("products")}</th><th class="r">${t("qty")}</th><th class="r">${t("total")}</th></tr></thead><tbody>${(o.items||[]).map(i=>`<tr style="cursor:default"><td>${esc(i.name)}</td><td class="r num">${esc(qtyLabel(i))}</td><td class="r num">${i.unitPrice!=null?esc(money(i.unitPrice*i.qty)):""}</td></tr>`).join("")}</tbody></table>
  <dl class="dl">${o.discount?`<dt>${t("discount")}</dt><dd class="num">- ${esc(money(o.discount))}</dd>`:""}${o.deliveryFee?`<dt>${t("fee")}</dt><dd class="num">${esc(money(o.deliveryFee))}</dd>`:""}<dt>${t("total")}</dt><dd class="num" style="font:600 18px Rubik,sans-serif">${esc(money(o.price))}</dd>${IS_OWNER?`<dt>${t("costS")}</dt><dd class="num">${esc(money(o.cost))}</dd><dt>${t("netProfit")}</dt><dd class="num ${p<0?"neg":"pos"}">${esc(money(p))} (${esc(nf().format(o.price?Math.round(p/o.price*1000)/10:0))}%)</dd>`:""}
  ${opay(o)!=="unpaid"?`<dt>${t("payT")}</dt><dd>${esc(money(paidAmt(o)))}${o.method?" · "+esc(t("pm_"+o.method)):""}</dd>`:""}${due(o)>0?`<dt>${t("remaining")}</dt><dd class="num neg">${esc(money(due(o)))}</dd>`:""}</dl>
  ${waBtns?`<h3 style="font-size:15px;margin:16px 0 4px">${t("waT")}</h3><div class="wrow">${waBtns}</div>`:""}
@@ -576,7 +585,7 @@ const fromDb=o=>({id:o.id,num:o.num,customer:o.customer,phone:o.phone||"",addres
 function applyOrderRow(row){const o=fromDb(row);orders=orders.filter(x=>x.id!==o.id);trash=trash.filter(x=>x.id!==o.id);(o.deletedAt?trash:orders).push(o);return o}
 function dropOrder(id){orders=orders.filter(x=>x.id!==id);trash=trash.filter(x=>x.id!==id)}
 const toDb=d=>({customer:d.customer,phone:d.phone||null,address:d.address,area:d.area||null,source:d.source||null,
- items:(d.items||[]).map(i=>{const x={name:i.name,qty:+i.qty};if(i.unitPrice!=null)x.unitPrice=+i.unitPrice;return x}),
+ items:(d.items||[]).map(i=>{const x={name:i.name,qty:+i.qty};if(isHalf(i))x.unit="half";if(i.unitPrice!=null)x.unitPrice=+i.unitPrice;return x}),
  subtotal:r2(d.subtotal??d.price),discount:r2(d.discount),delivery_fee:r2(d.deliveryFee),price:r2(d.price),order_date:d.date||today(),
  delivery_date:d.deliveryDate||null,status:d.status||"new",pay:d.pay||"unpaid",paid:r2(d.paid),method:d.method||null,notes:d.notes||null});
 const expFromDb=e=>({id:e.id,desc:e.description,amount:+e.amount,date:e.expense_date,createdAt:e.created_at,createdByStaff:e.created_by});
