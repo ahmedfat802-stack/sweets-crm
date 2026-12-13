@@ -12,7 +12,8 @@ with data(name, price, cost, sort) as (values
   ('البيتي فور - سادة',                    280, 205, 9),
   ('البيتي فور - مغطى شوكولاتة',           360, 245, 10),
   ('البيتي فور - شوكولاتة ومكسرات',        380, 215, 11),
-  ('بسكوت الزبدة',                         220, 150, 12)
+  ('بسكوت الزبدة',                         220, 150, 12),
+  ('المشكل',                               450, 250, 13)
 ), up as (
   insert into public.products (name, price, sort)
   select name, price, sort from data
