@@ -55,7 +55,7 @@ retHint:["عميل متكرر · {n} طلبات · آخر طلب {d}","Returning
 createdBy:["سجّله","Registered by"],updatedBy:["آخر تعديل","Last edited by"],someone:["مستخدم","A user"],
 waT:["رسالة واتساب","WhatsApp message"],waConfirm:["تأكيد الطلب","Confirm order"],waReady:["الطلب جاهز","Order ready"],waOut:["خرج للتوصيل","Out for delivery"],waRemind:["تذكير بالدفع","Payment reminder"],waThanks:["شكر بعد التسليم","Thank-you"],waBack:["وحشتنا","We miss you"],call:["اتصال","Call"],
 export:["تصدير Excel","Export Excel"],exported:["تم تجهيز الملف","File ready"],expFail:["تعذّر تصدير الملف","Couldn't export the file"],
-loading:["جارٍ التحميل…","Loading…"],synced:["محفوظ في قاعدة البيانات","Saved to database"],slow:["تعذّر الوصول إلى قاعدة البيانات بعد. ستظهر البيانات فور الاتصال.","Can't reach the database yet. Data will appear once connected."],
+loading:["جارٍ التحميل…","Loading…"],synced:["محفوظ في قاعدة البيانات","Saved to database"],syncBad:["في مشكلة في الاتصال","Connection problem"],slow:["تعذّر الوصول إلى قاعدة البيانات بعد. ستظهر البيانات فور الاتصال.","Can't reach the database yet. Data will appear once connected."],
 offline:["التخزين غير متاح في هذا العرض (افتح الصفحة وأنت مسجل الدخول). ما تضيفه الآن لن يُحفظ.","Storage isn't available in this view (open the page signed in). Anything added now won't be saved."],noWrite:["ليست لديك صلاحية الحفظ. اطلب من المالك صلاحية محرر.","You don't have permission to save. Ask the owner for Editor access."],writeFail:["تعذّر الحفظ. حاول مرة أخرى.","Couldn't save. Please try again."],full:["امتلأت قاعدة البيانات. احذف بعض السجلات القديمة.","The database is full. Delete some old records."],
 cur:["ج.م","EGP"],kbd:["اختصار: N لطلب جديد","Shortcut: N for a new order"],
 msgConfirm:["أهلاً {n}،\nبنأكد طلبك رقم {id}:\n{items}\nالإجمالي: {total}{dep}\nميعاد التسليم: {d}\nشكرًا لطلبك!","Hi {n},\nConfirming your order {id}:\n{items}\nTotal: {total}{dep}\nDelivery: {d}\nThank you!"],
@@ -591,7 +591,7 @@ async function dbDo(q){try{const{data,error}=await q;if(error)throw error;return
 
 /* ================= sync status ================= */
 let syncState="loading";
-function setSync(){$("#sync").textContent=syncState==="ok"?"● "+t("synced"):syncState==="loading"?t("loading"):"";
+function setSync(){$("#sync").innerHTML=syncState==="ok"?`<i class="sdot ok"></i>${esc(t("synced"))}`:syncState==="loading"?esc(t("loading")):syncState==="slow"?`<i class="sdot bad"></i>${esc(t("syncBad"))}`:"";
  const n=$("#dbNote");n.hidden=syncState!=="slow";n.textContent=syncState==="slow"?t("slow"):""}
 
 /* ================= mapping between the database and the app ================= */
