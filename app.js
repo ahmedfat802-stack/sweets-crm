@@ -93,12 +93,12 @@ const paidAmt=o=>opay(o)==="paid"?(+o.price||0):opay(o)==="deposit"?Math.min(+o.
 const due=o=>live(o)?Math.max(0,(+o.price||0)-paidAmt(o)):0;
 const profit=o=>(+o.price||0)-(+o.cost||0);
 const ddate=o=>o.deliveryDate||o.date||"";
-/* Half-kilo boxes: qty counts boxes; price = half the kilo price + HALF_FEE; cost = half the kilo cost. */
-const HALF_FEE=25;
+/* Half-kilo boxes: qty counts boxes; price = half the kilo price + HALF_FEE; cost = half the kilo cost + HALF_COST. */
+const HALF_FEE=25,HALF_COST=20;
 const isHalf=i=>i&&i.unit==="half";
 const kgOf=i=>(+i.qty||0)*(isHalf(i)?0.5:1);
 const unitPriceOf=(c,half)=>half?r2(c.price/2+HALF_FEE):+c.price;
-const unitCostOf=(c,half)=>half?r2(c.cost/2):+c.cost;
+const unitCostOf=(c,half)=>half?r2(c.cost/2+HALF_COST):+c.cost;
 const qtyLabel=i=>isHalf(i)?`${nf().format(i.qty)} × ${t("halfKg")}`:`${nf().format(i.qty)} ${t("kg")}`;
 const itemsText=o=>(o.items||[]).map(i=>isHalf(i)?`${i.name} ×${nf().format(i.qty)} (${t("halfKg")})`:`${i.name} ×${nf().format(i.qty)}`).join(lang==="ar"?"، ":", ");
 const isMob=()=>matchMedia("(max-width:760px)").matches;
@@ -748,7 +748,7 @@ else{
    GitHub Pages lets browsers keep old files for up to 10 minutes.
    When a newer app.js is online, refresh the cached files and reload once
    (never while a popup is open, so nothing being typed is lost). */
-const BUILD="2026-12-13.1";
+const BUILD="2026-12-13.2";
 async function checkUpdate(){
  if(document.querySelector("dialog[open]"))return;
  try{
